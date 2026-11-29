@@ -466,14 +466,14 @@ export const ClientsManager: React.FC<ClientsManagerProps> = ({
           </div>
 
           {/* Vendedor a cargo ("Cliente de quién es") */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0 max-w-full bg-slate-50 dark:bg-slate-800 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
               <Bike className="w-3.5 h-3.5 text-indigo-500" />
               <span className="text-[11px] font-bold text-slate-500">De quién es:</span>
               <select
                 value={selectedSellerFilter}
                 onChange={(e) => setSelectedSellerFilter(e.target.value)}
-                className="bg-transparent font-medium text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
+                className="min-w-0 max-w-[55vw] sm:max-w-none bg-transparent font-medium text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
               >
                 <option value="all">Todos los Vendedores ({salespeople.length})</option>
                 {salespeople.map((s) => (
@@ -832,7 +832,7 @@ export const ClientsManager: React.FC<ClientsManagerProps> = ({
             >
               <div>
                 {/* Header with Client Number & Zone */}
-                <div className="flex items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2.5">
                   <div className="flex items-center gap-2">
                     <span className="font-mono font-black text-xs bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/80 px-2 py-0.5 rounded-lg">
                       {client.clientNumber || 'S/N'}
@@ -842,7 +842,7 @@ export const ClientsManager: React.FC<ClientsManagerProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       onClick={() => triggerQuickSendStatement(client)}

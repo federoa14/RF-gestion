@@ -307,3 +307,28 @@ test('movil barra de navegación inferior: se ve en celular, navega y no tapa el
   assert.equal(await page.locator('nav[aria-label="Navegación principal"]').isVisible(), false);
   await context.close();
 });
+
+// Ninguna sección del menú se ensancha más que la pantalla (había que achicar la página para verla completa)
+test('movil: todas las secciones del menú entran en el ancho de la pantalla', async () => {
+  const sections = ['Agenda Rápida', 'Boletas impagas', 'Rendición de Reparto', 'Historial de Pagadas', 'Cartera de Clientes', 'Preventistas / Vendedores', 'WhatsApp Automático', 'Avisos a Vendedores', 'Auditoría de Mora', 'Catálogo Online', 'Historial Ventas Web', 'Estudio de Flyers', 'Ajustes y Dueños'];
+  const { page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: 360, height: 740 });
+  await loginAsOwner(page);
+  await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+  await page.keyboard.press('Escape');
+  const wide = [];
+  for (const name of sections) {
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click({ timeout: 5000 }).catch(async (e) => {
+      const top = await page.evaluate(() => { const el = document.elementFromPoint(300, 740 - 20); return el ? el.tagName + '.' + String(el.className).slice(0, 80) + ' ' + (el.closest('[role=dialog]')?.getAttribute('aria-label') || '') : 'nada'; });
+      throw new Error('Más tapado por: ' + top + ' | ' + String(e).slice(0, 60));
+    });
+    await page.waitForTimeout(300);
+    const btn = page.locator('button:visible', { hasText: name }).first();
+    await btn.scrollIntoViewIfNeeded();
+    await btn.click();
+    await page.waitForTimeout(900);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    if (over > 1) wide.push(name + ' (+' + over + ' px)');
+  }
+  assert.deepEqual(wide, [], 'secciones más anchas que la pantalla');
+  await context.close();
+});

@@ -737,7 +737,7 @@ export const WebSalesHistoryView: React.FC<WebSalesHistoryViewProps> = ({
             <select
               value={statusScope}
               onChange={(e) => setStatusScope(e.target.value as StatusScope)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#B6C2D2]/25 bg-slate-50 dark:bg-[#071021] text-xs font-semibold text-[#0B1933] dark:text-white cursor-pointer"
+              className="min-w-0 max-w-full px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] dark:border-[#B6C2D2]/25 bg-slate-50 dark:bg-[#071021] text-xs font-semibold text-[#0B1933] dark:text-white cursor-pointer"
             >
               <option value="valid">Ventas activas (sin canceladas/devueltas)</option>
               <option value="retirado">Solo entregadas / retiradas</option>
