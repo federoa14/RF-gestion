@@ -212,7 +212,7 @@ export const WebOrderDetailModal: React.FC<WebOrderDetailModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
+        className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -929,12 +929,12 @@ export const WebOrderDetailModal: React.FC<WebOrderDetailModalProps> = ({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="bg-slate-100 dark:bg-[#071021] max-h-[75vh] flex items-center justify-center p-2">
+            <div className="bg-slate-100 dark:bg-[#071021] max-h-[75dvh] flex items-center justify-center p-2">
               <img
                 src={zoomedImage.src}
                 alt={zoomedImage.title}
                 referrerPolicy="no-referrer"
-                className="max-h-[70vh] w-auto object-contain rounded-lg"
+                className="max-h-[70dvh] w-auto object-contain rounded-lg"
               />
             </div>
           </div>

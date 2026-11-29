@@ -54,7 +54,7 @@ export const StoreVisitorGate: React.FC<StoreVisitorGateProps> = ({ storeName, p
       aria-modal="true"
       aria-label="Bienvenida a la tienda"
     >
-      <form onSubmit={submit} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3.5 max-h-[94vh] overflow-y-auto">
+      <form onSubmit={submit} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 space-y-3.5 max-h-[94dvh] overflow-y-auto">
         <div className="text-center space-y-1">
           <div className="mx-auto w-11 h-11 rounded-xl bg-[#0B1933] text-white flex items-center justify-center">
             <ShoppingBag className="w-5 h-5" />

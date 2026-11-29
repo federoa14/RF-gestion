@@ -147,7 +147,7 @@ export const RubroClientMigrationModal: React.FC<RubroClientMigrationModalProps>
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="relative w-full max-w-3xl bg-white dark:bg-[#0B1933] rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#B6C2D2]/30 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-3xl bg-white dark:bg-[#0B1933] rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#B6C2D2]/30 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-[#B6C2D2]/20 bg-[#091428] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

@@ -640,6 +640,11 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
   };
   const [productPrice, setProductPrice] = useState('');
   const [productStockQuantity, setProductStockQuantity] = useState('');
+  // Caja / pack mayorista: producto cuyo stock sale de las unidades de otro producto
+  const [packEnabled, setPackEnabled] = useState(false);
+  const [packBaseId, setPackBaseId] = useState('');
+  const [packVariantId, setPackVariantId] = useState('');
+  const [packUnitsInput, setPackUnitsInput] = useState('');
   const [productVariants, setProductVariants] = useState<
     { id: string; label: string; stockQuantity: string; sku: string; price: string }[]
   >([]);
@@ -784,6 +789,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
     const sp = getOrderPaymentSplit(order);
     if (sp.aCuenta <= 0) return;
     const nextBreakdown = {
+      tarjeta: sp.tarjeta,
       efectivo: sp.efectivo + (method === 'efectivo' ? sp.aCuenta : 0),
       transferencia: sp.transferencia + (method === 'transferencia' ? sp.aCuenta : 0),
       mercadopago: sp.mercadopago,
@@ -1188,6 +1194,10 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
     setProductSku('');
     setProductPrice('');
     setProductStockQuantity('');
+    setPackEnabled(false);
+    setPackBaseId('');
+    setPackVariantId('');
+    setPackUnitsInput('');
     setProductCategory(
       selectedCategory !== 'Todas'
         ? selectedCategory
@@ -1222,6 +1232,10 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
     setProductStockQuantity(
       typeof product.stockQuantity === 'number' ? String(product.stockQuantity) : ''
     );
+    setPackEnabled(Boolean(product.packOfProductId));
+    setPackBaseId(product.packOfProductId || '');
+    setPackVariantId(product.packOfVariantId || '');
+    setPackUnitsInput(typeof product.packUnits === 'number' ? String(product.packUnits) : '');
     setProductVariants(
       (product.variants || []).map((v) => ({
         id: v.id,
@@ -1364,7 +1378,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
     } else if (numericPrice > 100000000) {
       formErrors.price = 'El precio parece demasiado alto. Revisalo.';
     }
-    if (productVariants.length === 0 && productStockQuantity.trim() !== '') {
+    if (!packEnabled && productVariants.length === 0 && productStockQuantity.trim() !== '') {
       const st = Number(productStockQuantity.trim().replace(',', '.'));
       if (!Number.isFinite(st) || st < 0 || !Number.isInteger(st)) {
         formErrors.stock = 'El stock tiene que ser un número entero (0 o más). Dejalo vacío para stock libre.';
@@ -1376,8 +1390,28 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
       return;
     }
 
+    const packBase = packEnabled ? products.find((p) => p.id === packBaseId) : undefined;
+    const packUnitsNum = Math.floor(Number(packUnitsInput) || 0);
+    if (packEnabled) {
+      if (!packBase) {
+        showToast('Elegí de qué producto es la caja o pack.');
+        return;
+      }
+      if (packBase.id === editingProduct?.id || packBase.packOfProductId) {
+        showToast('La caja tiene que asociarse a un producto individual (no a otra caja).');
+        return;
+      }
+      if (packUnitsNum < 2) {
+        showToast('Escribí cuántas unidades trae la caja o pack (2 o más).');
+        return;
+      }
+      if (packBase.variants && packBase.variants.length > 0 && !packBase.variants.some((v) => v.id === packVariantId)) {
+        showToast(`"${packBase.name}" tiene variantes: elegí de cuál es la caja.`);
+        return;
+      }
+    }
     const parsedVariants: CatalogProductVariant[] = [];
-    for (const draftVar of productVariants) {
+    for (const draftVar of packEnabled ? [] : productVariants) {
       const lbl = draftVar.label.trim();
       if (!lbl) continue;
       let vStock: number | undefined = undefined;
@@ -1408,7 +1442,9 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
     }
 
     let parsedStock: number | undefined = undefined;
-    if (parsedVariants.length > 0) {
+    if (packEnabled) {
+      parsedStock = undefined; // se calcula con las unidades del producto base
+    } else if (parsedVariants.length > 0) {
       parsedStock = computeAggregateStockFromVariants(parsedVariants);
     } else {
       const trimmedStock = productStockQuantity.trim();
@@ -1510,6 +1546,9 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
               loyaltyPoints: parsedProductLoyaltyPoints,
               stockQuantity: parsedStock,
               variants: parsedVariants.length > 0 ? parsedVariants : undefined,
+              packOfProductId: packEnabled ? packBaseId : undefined,
+              packOfVariantId: packEnabled && packVariantId ? packVariantId : undefined,
+              packUnits: packEnabled ? packUnitsNum : undefined,
               rubro: activeCatalogRubro,
               category: cleanCategory,
               subfilters: cleanSubfilters,
@@ -1546,6 +1585,9 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
         loyaltyPoints: parsedProductLoyaltyPoints,
         stockQuantity: parsedStock,
         variants: parsedVariants.length > 0 ? parsedVariants : undefined,
+        packOfProductId: packEnabled ? packBaseId : undefined,
+        packOfVariantId: packEnabled && packVariantId ? packVariantId : undefined,
+        packUnits: packEnabled ? packUnitsNum : undefined,
         rubro: activeCatalogRubro,
         category: cleanCategory,
         subfilters: cleanSubfilters,
@@ -3046,11 +3088,11 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleTogglePublished}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               {settings.published !== false ? (
                 <>
@@ -3068,7 +3110,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={() => onOpenPublicPreview(catalogHandle)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#0B1933]" />
               <span>Ver Página Pública</span>
@@ -3077,7 +3119,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={handleShareCatalogWhatsApp}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>Difundir por WhatsApp</span>
@@ -3086,7 +3128,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={openNewProductModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0B1933] hover:bg-[#13264A] text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 order-first sm:order-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-[#0B1933] hover:bg-[#13264A] text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Agregar Producto</span>
@@ -8838,7 +8880,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
       {/* MODAL ALTA / EDICIÓN DE PRODUCTO */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 {editingProduct ? 'Editar Producto del Catálogo' : 'Nuevo Producto en Catálogo'}
@@ -9107,6 +9149,91 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
                   </div>
                 </div>
 
+                {/* Adherir mayorista: caja / pack que descuenta unidades de otro producto */}
+                <div className="sm:col-span-2 p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2.5" aria-label="Adherir mayorista">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={packEnabled}
+                      onChange={(e) => setPackEnabled(e.target.checked)}
+                      className="mt-0.5 w-4 h-4"
+                    />
+                    <span>
+                      <span className="block text-xs font-bold text-slate-900">Adherir mayorista: este producto es una caja o pack</span>
+                      <span className="block text-[11px] text-slate-600">
+                        Ej. "Caja de harina x10" asociada a "Harina 000". Cuando se vende una caja, se descuentan sus unidades del producto individual.
+                      </span>
+                    </span>
+                  </label>
+                  {packEnabled && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <label className="block space-y-1 sm:col-span-2">
+                        <span className="text-[11px] font-bold text-slate-700">Producto individual del que sale</span>
+                        <select
+                          value={packBaseId}
+                          onChange={(e) => {
+                            setPackBaseId(e.target.value);
+                            setPackVariantId('');
+                          }}
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 cursor-pointer"
+                          aria-label="Producto individual del que sale la caja"
+                        >
+                          <option value="">Elegí un producto…</option>
+                          {products
+                            .filter((p) => p.id !== editingProduct?.id && !p.packOfProductId)
+                            .map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                                {typeof p.stockQuantity === 'number' ? ` (stock ${p.stockQuantity})` : ''}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                      {(() => {
+                        const base = products.find((p) => p.id === packBaseId);
+                        if (!base || !base.variants || base.variants.length === 0) return null;
+                        return (
+                          <label className="block space-y-1 sm:col-span-2">
+                            <span className="text-[11px] font-bold text-slate-700">Variante</span>
+                            <select
+                              value={packVariantId}
+                              onChange={(e) => setPackVariantId(e.target.value)}
+                              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-900 cursor-pointer"
+                              aria-label="Variante del producto individual"
+                            >
+                              <option value="">Elegí la variante…</option>
+                              {base.variants.map((v) => (
+                                <option key={v.id} value={v.id}>
+                                  {v.label}
+                                  {typeof v.stockQuantity === 'number' ? ` (stock ${v.stockQuantity})` : ''}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })()}
+                      <label className="block space-y-1">
+                        <span className="text-[11px] font-bold text-slate-700">Unidades que trae la caja / pack</span>
+                        <input
+                          type="number"
+                          inputMode="numeric"
+                          min={2}
+                          step={1}
+                          value={packUnitsInput}
+                          onChange={(e) => setPackUnitsInput(e.target.value)}
+                          placeholder="Ej. 10"
+                          aria-label="Unidades por caja o pack"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-mono text-slate-900"
+                        />
+                      </label>
+                      <p className="text-[11px] text-slate-600 self-end">
+                        El stock de la caja se calcula solo: unidades disponibles ÷ unidades por caja. Las cajas no usan variantes ni stock propio.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {!packEnabled && (
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">
                     {productVariants.length > 0
@@ -9188,8 +9315,10 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Variantes de Producto (Talle / Color / Medida) con Stock Propio */}
+                {!packEnabled && (
                 <div className="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -9323,6 +9452,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">
@@ -9614,7 +9744,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
       {/* MODAL IMPORTACIÓN MASIVA DESDE EXCEL / CSV */}
       {isCsvImportModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-emerald-700" />

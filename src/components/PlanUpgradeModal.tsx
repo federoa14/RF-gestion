@@ -159,7 +159,7 @@ export const PlanUpgradeModal: React.FC<PlanUpgradeModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto">
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92dvh] overflow-y-auto">
         {/* Header */}
         <div className="px-6 py-4 bg-[#0B1933] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

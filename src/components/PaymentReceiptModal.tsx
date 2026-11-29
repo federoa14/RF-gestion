@@ -236,7 +236,7 @@ export const PaymentReceiptModal: React.FC<PaymentReceiptModalProps> = ({
         </div>
 
         {/* Receipt Body */}
-        <div className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div className="p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
           {viewMode === 'visual' && visualPreviewUrl ? (
             <div className="space-y-3">
               <div className="rounded-xl border border-[#CBD5E1] dark:border-[#B6C2D2]/25 bg-[#F4F6F9] dark:bg-[#071021] p-2.5 flex flex-col items-center">

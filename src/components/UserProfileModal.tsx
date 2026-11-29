@@ -191,7 +191,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-[#0B1933] rounded-3xl shadow-2xl border border-slate-200 dark:border-[#B6C2D2]/25 overflow-hidden max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#0B1933] rounded-3xl shadow-2xl border border-slate-200 dark:border-[#B6C2D2]/25 overflow-hidden max-h-[92dvh] flex flex-col">
         {/* Header */}
         <div className="px-6 py-5 border-b border-slate-100 dark:border-[#B6C2D2]/15 flex items-center justify-between bg-slate-50/70 dark:bg-[#091428]">
           <div className="flex items-center gap-3">

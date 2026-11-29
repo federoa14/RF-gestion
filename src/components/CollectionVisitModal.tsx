@@ -149,7 +149,7 @@ export const CollectionVisitModal: React.FC<CollectionVisitModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#050C18]/75 backdrop-blur-xs">
-      <div className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92dvh] overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 bg-[#0B1933] text-white border-b border-[#B6C2D2]/20 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">

@@ -214,7 +214,7 @@ export const ClientStatementQuickShareModal: React.FC<ClientStatementQuickShareM
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#050C18]/80 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div className="bg-white dark:bg-[#0B1933] border border-[#CBD5E1] dark:border-[#B6C2D2]/25 rounded-2xl max-w-4xl w-full shadow-2xl overflow-hidden my-auto max-h-[92dvh] flex flex-col">
         {/* Header Navy */}
         <div className="bg-[#091428] px-5 py-4 border-b border-[#B6C2D2]/20 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

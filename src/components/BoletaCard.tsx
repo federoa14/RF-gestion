@@ -771,7 +771,7 @@ export const BoletaCard: React.FC<BoletaCardProps> = ({
                 ✕
               </button>
             </div>
-            <div className="max-h-[70vh] overflow-auto flex items-center justify-center rounded-lg bg-slate-100 dark:bg-[#071021] p-2">
+            <div className="max-h-[70dvh] overflow-auto flex items-center justify-center rounded-lg bg-slate-100 dark:bg-[#071021] p-2">
               <img
                 src={boleta.photoUrl}
                 alt={`Boleta ${boleta.boletaNumber}`}

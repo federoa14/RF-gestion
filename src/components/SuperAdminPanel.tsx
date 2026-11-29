@@ -1474,7 +1474,7 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({
   });
 
   return (
-    <div className="min-h-screen bg-[#071021] text-[#E2E8F0] flex flex-col font-sans">
+    <div className="min-h-dvh bg-[#071021] text-[#E2E8F0] flex flex-col font-sans">
       {/* Top Header */}
       <header className="bg-[#091428] border-b border-[#B6C2D2]/20 sticky top-0 z-40">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -5640,11 +5640,11 @@ export const SuperAdminPanel: React.FC<SuperAdminPanelProps> = ({
               </button>
             </div>
 
-            <div className="bg-slate-950 rounded-2xl p-2 border border-slate-800 flex items-center justify-center max-h-[60vh] overflow-hidden">
+            <div className="bg-slate-950 rounded-2xl p-2 border border-slate-800 flex items-center justify-center max-h-[60dvh] overflow-hidden">
               <img
                 src={previewReceiptModal.imageUrl}
                 alt="Comprobante de pago"
-                className="max-h-[55vh] w-auto object-contain rounded-xl"
+                className="max-h-[55dvh] w-auto object-contain rounded-xl"
               />
             </div>
 

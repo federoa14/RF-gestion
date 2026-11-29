@@ -738,6 +738,10 @@ export interface CatalogProduct {
   wholesalePrice?: number; // Precio unitario llevando >= wholesaleMinQty
   loyaltyPoints?: number; // Puntos personalizados que suma por unidad (si es undefined usa default de la tienda)
   variants?: CatalogProductVariant[]; // Variantes (Talle / Color / Medida) con stock propio
+  /** Caja/pack mayorista: este producto es una caja de otro producto y su stock sale de las unidades de ese producto. */
+  packOfProductId?: string;
+  packOfVariantId?: string; // si el producto base tiene variantes, cuál de ellas
+  packUnits?: number; // cuántas unidades trae la caja/pack
   createdAt: string;
   updatedAt: string;
 }
@@ -926,12 +930,24 @@ export interface CatalogPickupOrderItem {
   unitPrice: number;
   regularUnitPrice?: number;
   appliedWholesale?: boolean;
+  /** Descuento manual de mostrador aplicado a este renglón (%). */
+  discountPercent?: number;
+  discountAmount?: number;
   quantity: number;
   subtotal: number;
 }
 
+/** Descuento manual de la venta de mostrador (mayorista, por cantidad, etc.). */
+export interface CatalogCounterDiscount {
+  percent: number;
+  scope: 'total' | 'productos';
+  amount: number;
+  productNames?: string[];
+}
+
 export type CatalogPaymentMethod =
   | 'efectivo'
+  | 'tarjeta'
   | 'transferencia'
   | 'link_pago'
   | 'mercadopago_dinero_cuenta'
@@ -963,6 +979,8 @@ export interface CatalogShippingDetails {
 // Cómo se pagó un pedido: cuánto en cada medio y cuánto quedó a cuenta (por cobrar)
 export interface CatalogPaymentBreakdown {
   efectivo: number;
+  /** Tarjeta de débito/crédito cobrada en el mostrador (opcional: las ventas viejas no lo tienen). */
+  tarjeta?: number;
   transferencia: number;
   mercadopago: number;
   aCuenta: number;
@@ -1003,6 +1021,8 @@ export interface CatalogPickupOrder {
   customerSpecificRequest?: string;
   items: CatalogPickupOrderItem[];
   subtotalBeforeDiscount?: number;
+  /** Descuento manual hecho en el mostrador. */
+  counterDiscount?: CatalogCounterDiscount;
   wholesaleSavings?: number;
   couponCode?: string;
   couponDiscountAmount?: number;

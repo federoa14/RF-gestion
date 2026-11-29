@@ -127,6 +127,47 @@ export function findMatchingVariant(
   return undefined;
 }
 
+/** Unidades que trae una caja/pack mayorista (0 si el producto no es un pack válido). */
+export function getPackUnits(product?: Pick<CatalogProduct, 'packOfProductId' | 'packUnits'> | null): number {
+  if (!product || !product.packOfProductId) return 0;
+  const u = Math.floor(Number(product.packUnits) || 0);
+  return u >= 1 ? u : 0;
+}
+
+/** Cuántas cajas/packs se pueden armar con las unidades del producto base (null = stock libre). */
+function derivedPackStock(pack: CatalogProduct, base: CatalogProduct): number | null {
+  const units = getPackUnits(pack);
+  if (units <= 0) return null;
+  let baseStock: number | null;
+  if (hasProductVariants(base) && pack.packOfVariantId) {
+    baseStock = getVariantStock(base.variants!.find((v) => v.id === pack.packOfVariantId));
+  } else {
+    baseStock = getProductSummaryStock(base);
+  }
+  return baseStock === null ? null : Math.floor(baseStock / units);
+}
+
+/**
+ * Recalcula el stock de las cajas/packs a partir de las unidades de su producto base.
+ * Devuelve el mismo arreglo si no hubo cambios.
+ */
+export function syncPackStocks(products: CatalogProduct[]): CatalogProduct[] {
+  if (!products.some((p) => getPackUnits(p) > 0)) return products;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  let changed = false;
+  const next = products.map((p) => {
+    if (getPackUnits(p) <= 0) return p;
+    const base = byId.get(p.packOfProductId as string);
+    if (!base || getPackUnits(base) > 0 || base.id === p.id) return p; // base borrado o también es pack: no se toca
+    const stock = derivedPackStock(p, base);
+    const wanted = stock === null ? undefined : stock;
+    if (p.stockQuantity === wanted && !hasProductVariants(p)) return p;
+    changed = true;
+    return { ...p, stockQuantity: wanted, variants: undefined, updatedAt: new Date().toISOString() };
+  });
+  return changed ? next : products;
+}
+
 export function applyOrderStockDeltaToProducts(
   products: CatalogProduct[],
   items: CatalogPickupOrderItem[],
@@ -160,23 +201,37 @@ export function applyOrderStockDeltaToProducts(
     );
     if (targetIdx < 0) continue;
 
-    const target = cloned[targetIdx];
+    let target = cloned[targetIdx];
+    let qtyToMove = qty;
+    let itemVariantId = item.variantId;
+    let itemVariantLabel = item.variantLabel;
+    const packUnits = getPackUnits(target);
+    if (packUnits > 0) {
+      // Una caja/pack mueve las unidades del producto base
+      const baseIdx = cloned.findIndex((p) => p.id === target.packOfProductId && p.id !== target.id);
+      if (baseIdx >= 0) {
+        target = cloned[baseIdx];
+        qtyToMove = qty * packUnits;
+        itemVariantId = cloned[targetIdx].packOfVariantId;
+        itemVariantLabel = undefined;
+      }
+    }
     const sign = mode === 'deduct' ? -1 : 1;
 
     if (target.variants && target.variants.length > 0) {
       let varIdx = -1;
-      if (item.variantId) {
-        varIdx = target.variants.findIndex((v) => v.id === item.variantId);
+      if (itemVariantId) {
+        varIdx = target.variants.findIndex((v) => v.id === itemVariantId);
       }
-      if (varIdx < 0 && item.variantLabel) {
-        const cleanLabel = item.variantLabel.trim().toLowerCase();
+      if (varIdx < 0 && itemVariantLabel) {
+        const cleanLabel = itemVariantLabel.trim().toLowerCase();
         varIdx = target.variants.findIndex(
           (v) => v.label.trim().toLowerCase() === cleanLabel
         );
       }
       if (varIdx >= 0 && typeof target.variants[varIdx].stockQuantity === 'number') {
         const prevQty = Math.max(0, Math.floor(target.variants[varIdx].stockQuantity as number));
-        const nextQty = Math.max(0, prevQty + sign * qty);
+        const nextQty = Math.max(0, prevQty + sign * qtyToMove);
         target.variants[varIdx].stockQuantity = nextQty;
         target.stockQuantity = computeAggregateStockFromVariants(target.variants);
         target.updatedAt = nowIso;
@@ -187,7 +242,7 @@ export function applyOrderStockDeltaToProducts(
       }
     } else if (typeof target.stockQuantity === 'number') {
       const prevQty = Math.max(0, Math.floor(target.stockQuantity));
-      const nextQty = Math.max(0, prevQty + sign * qty);
+      const nextQty = Math.max(0, prevQty + sign * qtyToMove);
       target.stockQuantity = nextQty;
       target.updatedAt = nowIso;
       changed = true;
@@ -197,8 +252,9 @@ export function applyOrderStockDeltaToProducts(
     }
   }
 
+  const synced = changed ? syncPackStocks(cloned) : cloned;
   return {
-    updatedProducts: changed ? cloned : products,
+    updatedProducts: changed ? synced : products,
     changed,
     restoredProductIds: Array.from(touchedIds),
   };

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Circle, ChevronRight, Rocket, X } from 'lucide-react';
+import { CheckCircle2, Circle, ChevronDown, ChevronRight, Rocket, X } from 'lucide-react';
 
 export interface OnboardingStep {
   id: string;
@@ -28,6 +28,8 @@ function readHidden(tenantId: string): boolean {
 /** Primeros pasos para un comercio nuevo. Se oculta sola cuando está todo hecho. */
 export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ tenantId, steps }) => {
   const [hidden, setHidden] = useState(() => readHidden(tenantId));
+  // En celular arranca plegado para no tapar todo el panel; en pantalla grande se ve completo
+  const [expanded, setExpanded] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1024);
   const doneCount = steps.filter((s) => s.done).length;
   if (hidden || steps.length === 0 || doneCount === steps.length) return null;
   const percent = Math.round((doneCount / steps.length) * 100);
@@ -71,7 +73,17 @@ export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({ tenant
         <div className="h-full bg-indigo-600 rounded-full transition-all" style={{ width: `${percent}%` }} />
       </div>
 
-      <ol className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        aria-expanded={expanded}
+        className="lg:hidden w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-[#13264A] cursor-pointer"
+      >
+        {expanded ? 'Ocultar los pasos' : `Ver los ${steps.length - doneCount} pasos que faltan`}
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expanded ? 'rotate-180' : ''}`} />
+      </button>
+
+      <ol className={`${expanded ? 'grid' : 'hidden lg:grid'} grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2`}>
         {steps.map((step) => (
           <li
             key={step.id}

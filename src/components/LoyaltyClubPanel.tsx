@@ -228,7 +228,7 @@ export const LoyaltyClubPanel: React.FC<LoyaltyClubPanelProps> = ({
 
       {composer && (
         <div className="fixed inset-0 z-[70] bg-slate-950/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Escribirle al socio por WhatsApp">
-          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 space-y-3 max-h-[94vh] overflow-y-auto">
+          <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl shadow-2xl p-4 space-y-3 max-h-[94dvh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h4 className="text-sm font-bold text-slate-900">Escribirle a {composer.customerName || `DNI ${composer.dni}`}</h4>
               <button type="button" onClick={() => setComposer(null)} aria-label="Cerrar" className="p-1.5 rounded-lg hover:bg-slate-100 cursor-pointer">

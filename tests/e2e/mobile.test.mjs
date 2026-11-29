@@ -27,12 +27,97 @@ async function audit(page, name) {
   assert.equal(r.over, 0, name + ': la pantalla se corre de costado ' + r.over + ' px');
   assert.deepEqual(r.bad, [], name + ': hay elementos cortados');
 }
+// Ventanas emergentes: ninguna queda cortada por arriba ni por abajo, aunque la pantalla sea baja.
+async function auditDialogs(page, name) {
+  await page.waitForTimeout(400);
+  const bad = await page.evaluate(() => {
+    const out = [];
+    const vh = window.innerHeight;
+    for (const ov of document.querySelectorAll('.fixed.inset-0')) {
+      const cs = getComputedStyle(ov);
+      if (cs.display === 'none' || ov.getBoundingClientRect().height < vh * 0.9) continue;
+      const panel = [...ov.children].find((c) => getComputedStyle(c).position !== 'absolute' && c.getBoundingClientRect().height > 40);
+      if (!panel) continue;
+      const b = panel.getBoundingClientRect();
+      const label = ov.getAttribute('aria-label') || (panel.innerText || '').slice(0, 25).replace(/\n/g, ' ');
+      const scrollable = (cs.overflowY === 'auto' || cs.overflowY === 'scroll') && ov.scrollHeight > ov.clientHeight + 1;
+      if (b.top < -1 && !scrollable) out.push(label + ': cortada por arriba (' + Math.round(b.top) + ')');
+      if (b.top < -1 && scrollable && ov.scrollTop === 0) out.push(label + ': arriba inalcanzable');
+      if (b.bottom > vh + 1 && !scrollable) out.push(label + ': cortada por abajo (' + Math.round(b.bottom - vh) + ' px)');
+    }
+    return out;
+  });
+  assert.deepEqual(bad, [], name + ': ventanas cortadas');
+}
+for (const w of [360, 320]) {
+  test('movil ventanas emergentes en pantalla baja ' + w, async () => {
+    const seed = fixtures.makeSeed();
+    const nowIso = new Date().toISOString();
+    seed.tables.catalog_products = [{ business_id: 'biz1', id: 'p1', data: { id: 'p1', name: 'Yerba 1kg', description: '', price: 2500, category: 'Almacén', available: true, stockQuantity: 10, createdAt: nowIso, updatedAt: nowIso } }];
+    const { page, context } = await openPage(app.browser, seed, { width: w, height: 520 });
+    await loginAsOwner(page);
+    await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await page.locator('button[aria-label="Cobrar / Venta"]:visible').first().click();
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
+    await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
+    await auditDialogs(page, w + '-mostrador');
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.waitFor();
+    await pay.locator('button[role=radio]', { hasText: 'Mixto' }).click();
+    await pay.locator('button[role=radio]', { hasText: 'Agregar cliente' }).click();
+    await auditDialogs(page, w + '-cobrar');
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click(); // sin nombre no cierra
+    await page.keyboard.press('Escape');
+    // el botón de confirmar siempre se alcanza
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).scrollIntoViewIfNeeded();
+    const bb = await pay.locator('button', { hasText: /Confirmar cobro/ }).boundingBox();
+    assert.ok(bb && bb.y + bb.height <= 520 + 1, w + ': el botón Confirmar cobro queda fuera de pantalla');
+    await context.close();
+  });
+  test('movil regla global: una ventana más alta que la pantalla no se corta por arriba ' + w, async () => {
+    const { page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: w, height: 520 });
+    await page.waitForSelector('input[placeholder="Usuario o correo electrónico"]', { timeout: 20000 });
+    await page.evaluate(() => {
+      const ov = document.createElement('div');
+      ov.id = 'test-overlay';
+      ov.className = 'fixed inset-0 z-[99] flex items-center justify-center p-4';
+      ov.innerHTML = '<div id="test-panel" class="bg-white w-full max-w-md rounded-2xl" style="height:900px">Ventana alta</div>';
+      document.body.appendChild(ov);
+    });
+    const r = await page.evaluate(() => {
+      const ov = document.getElementById('test-overlay');
+      const b = document.getElementById('test-panel').getBoundingClientRect();
+      const cs = getComputedStyle(ov);
+      return { top: b.top, scrollable: ov.scrollHeight > ov.clientHeight && cs.overflowY === 'auto' };
+    });
+    assert.ok(r.top >= 0, w + ': la ventana alta queda cortada por arriba (' + r.top + ')');
+    assert.ok(r.scrollable, w + ': la ventana alta no se puede deslizar');
+    await context.close();
+  });
+  test('movil formulario de producto en pantalla baja ' + w, async () => {
+    const { page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: w, height: 520 });
+    await loginAsOwner(page);
+    await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
+    await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
+    await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
+    await page.locator('button', { hasText: /Agregar|Nuevo producto|Cargar producto/ }).first().click();
+    await page.waitForTimeout(600);
+    await auditDialogs(page, w + '-producto-form-bajo');
+    await context.close();
+  });
+}
+
 for (const w of [360, 320]) {
   test('movil catalogo ' + w, async () => {
     const vp = { width: w, height: 740 };
     let { page, context } = await openPage(app.browser, fixtures.makeSeed(), vp);
     await loginAsOwner(page); await page.waitForSelector('text=Almacén Uno', { timeout: 20000 }); await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
     await audit(page, w + '-cat-productos');
@@ -46,6 +131,7 @@ for (const w of [360, 320]) {
     await page.locator('button', { hasText: /Agregar|Nuevo producto|Cargar producto/ }).first().click();
     await page.waitForTimeout(600);
     await audit(page, w + '-cat-producto-form');
+    await auditDialogs(page, w + '-cat-producto-form');
     await page.locator('button', { hasText: 'Escanear' }).first().click().catch(() => {});
     await audit(page, w + '-escaner');
     await context.close();
@@ -90,17 +176,30 @@ for (const w of [360, 320]) {
     await page.locator('button', { hasText: 'Mi Carrito' }).first().click();
     await audit(page, w + '-tienda-carrito');
     await context.close();
-    ({ page, context } = await openPage(app.browser, fixtures.makeSeed(), vp));
+    const panelSeed = fixtures.makeSeed();
+    const nowIso = new Date().toISOString();
+    panelSeed.tables.catalog_products = [{ business_id: 'biz1', id: 'p1', data: { id: 'p1', name: 'Yerba 1kg', description: '', price: 2500, category: 'Almacén', available: true, stockQuantity: 10, createdAt: nowIso, updatedAt: nowIso } }];
+    ({ page, context } = await openPage(app.browser, panelSeed, vp));
     await page.waitForSelector('input[placeholder="Usuario o correo electrónico"]', { timeout: 20000 });
     await audit(page, w + '-login');
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
     await audit(page, w + '-panel');
-    await page.locator('button', { hasText: /Cobrar/ }).first().click();
+    await page.locator('button[aria-label="Cobrar / Venta"]:visible').first().click();
     await audit(page, w + '-mostrador');
-    await page.locator('[aria-label="Venta de mostrador"] button[role=radio]', { hasText: 'Mixto' }).click();
-    await audit(page, w + '-mostrador-mixto');
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
+    await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
+    await dlg.locator('input[aria-label="Porcentaje de descuento"]').fill('10');
+    await audit(page, w + '-mostrador-descuento');
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.waitFor({ timeout: 5_000 });
+    await audit(page, w + '-cobrar');
+    await pay.locator('button[role=radio]', { hasText: 'Mixto' }).click();
+    await pay.locator('button[role=radio]', { hasText: 'Agregar cliente' }).click();
+    await audit(page, w + '-cobrar-mixto');
     await context.close();
   });
 }
@@ -136,7 +235,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.waitForSelector('[aria-label="Carritos para recordar"]', { timeout: 15000 });
     await audit(page, w + '-aviso-carritos');
@@ -157,7 +256,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.locator('[role=tablist][aria-label="Secciones del catálogo"] button', { hasText: 'Pedidos y ventas' }).click();
     await page.locator('button', { hasText: 'Caja del día' }).click();
@@ -176,7 +275,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.locator('[role=tablist][aria-label="Secciones del catálogo"] button', { hasText: 'Clientes y promos' }).click();
     await page.locator('button', { hasText: 'Club de puntos' }).first().click();
@@ -187,3 +286,24 @@ for (const w of [360, 320]) {
     await context.close();
   });
 }
+
+test('movil barra de navegación inferior: se ve en celular, navega y no tapa el contenido', async () => {
+  let { page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: 390, height: 780 });
+  await loginAsOwner(page);
+  await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+  await page.keyboard.press('Escape');
+  const nav = page.locator('nav[aria-label="Navegación principal"]');
+  await nav.waitFor({ timeout: 5000 });
+  const box = await nav.boundingBox();
+  assert.ok(box && Math.abs(box.y + box.height - 780) <= 1, 'la barra queda pegada abajo');
+  await nav.locator('button', { hasText: 'Catálogo' }).click();
+  await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
+  assert.match(await nav.locator('[aria-current=page]').innerText(), /Catálogo/);
+  await context.close();
+  // en computadora no aparece
+  ({ page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: 1280, height: 800 }));
+  await loginAsOwner(page);
+  await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+  assert.equal(await page.locator('nav[aria-label="Navegación principal"]').isVisible(), false);
+  await context.close();
+});

@@ -179,14 +179,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="bg-[#0B1933] text-[#F1F5F9] border-b border-[#B6C2D2]/20 sticky top-0 z-30">
       {/* Main Top Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2.5 flex flex-nowrap sm:flex-wrap items-center justify-between gap-2 sm:gap-3">
         {/* Left Zone: Mobile Menu + Breadcrumb */}
-        <div className="flex items-center gap-3 min-w-0 flex-1 basis-56">
+        <div className="flex items-center gap-3 min-w-0 flex-1 basis-0 sm:basis-56">
           {onOpenMobileMenu && (
             <button
               type="button"
               onClick={onOpenMobileMenu}
-              className="lg:hidden p-2 rounded-lg bg-[#13264A] hover:bg-[#1B3566] text-[#E2E8F0] border border-[#B6C2D2]/25 transition-colors cursor-pointer"
+              className="hidden p-2 rounded-lg bg-[#13264A] hover:bg-[#1B3566] text-[#E2E8F0] border border-[#B6C2D2]/25 transition-colors cursor-pointer"
               aria-label="Abrir menú lateral"
             >
               <Menu className="w-5 h-5" />
@@ -213,7 +213,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden sm:inline text-xs font-medium text-[#8D9CB0]">
                 {tabInfo.section} /
               </span>
-              <h1 className="text-sm sm:text-base font-bold tracking-tight text-white break-words">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-white truncate sm:whitespace-normal sm:break-words">
                 {tabInfo.title}
               </h1>
               {activeAdmin && (
@@ -229,7 +229,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right Zone: Primary CTAs & Account Controls */}
-        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+        <div className="flex flex-nowrap sm:flex-wrap items-center justify-end gap-2 ml-auto shrink-0">
 
           <button
             type="button"
@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenCounterSale}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-xs font-bold border border-emerald-300/60 transition-colors cursor-pointer shadow-xs"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-xs font-bold border border-emerald-300/60 transition-colors cursor-pointer shadow-xs"
               title="Vender en el mostrador escaneando códigos de barras o cargando a mano"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
@@ -266,10 +266,10 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onOpenNewBoleta}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#E2E8F0] hover:bg-white text-[#091428] rounded-lg text-xs font-bold border border-white/60 transition-colors cursor-pointer shadow-xs"
+            aria-label={`Cargar ${labels.saleSingular.toLowerCase()}`}
+            className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3.5 py-2 bg-[#E2E8F0] hover:bg-white text-[#091428] rounded-lg text-xs font-bold border border-white/60 transition-colors cursor-pointer shadow-xs"
           >
-            <PlusCircle className="w-3.5 h-3.5 text-[#0B1933]" />
-            <span className="sm:hidden">Cargar</span>
+            <PlusCircle className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-[#0B1933]" />
             <span className="hidden sm:inline">Cargar {labels.saleSingular.toLowerCase()}</span>
           </button>
 
@@ -355,7 +355,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Compact Silver-Lined Status Ticker Strip */}
       <div className="bg-[#081224] border-t border-[#B6C2D2]/15 px-4 sm:px-6 lg:px-8 py-2 text-xs">
         {/* En celular: una sola línea que se desliza, para no ocupar media pantalla */}
-        <div className="max-w-7xl mx-auto flex md:flex-wrap items-center justify-between gap-3 text-[#CBD5E1] overflow-x-auto no-scrollbar whitespace-nowrap">
+        <div className="max-w-7xl mx-auto flex md:flex-wrap items-center justify-between gap-3 text-[#CBD5E1] overflow-x-auto no-scrollbar whitespace-nowrap [mask-image:linear-gradient(to_right,black_88%,transparent)] md:[mask-image:none]">
           <div className="flex items-center gap-4 sm:gap-5 md:flex-wrap">
             <div className="flex items-center gap-1.5">
               <span className="text-[#8D9CB0]">En la calle:</span>

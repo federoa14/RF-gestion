@@ -102,9 +102,10 @@ import {
   calculateExcessPaymentAllocation,
 } from './utils/businessMode';
 import { analyzeColdClientsForIndumentaria } from './utils/coldClientsRadar';
-import { applyOrderStockDeltaToProducts, normalizeDni } from './utils/catalogStock';
+import { applyOrderStockDeltaToProducts, normalizeDni, syncPackStocks } from './utils/catalogStock';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { QuickGuideModal } from './components/QuickGuideModal';
 import { EditBrandModal } from './components/EditBrandModal';
 import { OnboardingChecklist, type OnboardingStep } from './components/OnboardingChecklist';
@@ -1311,7 +1312,9 @@ export default function App() {
     }
   };
 
-  const handleSaveCatalogProducts = (updated: CatalogProduct[]) => {
+  const handleSaveCatalogProducts = (rawUpdated: CatalogProduct[]) => {
+    // Las cajas/packs mayoristas tienen el stock de las unidades de su producto base
+    const updated = syncPackStocks(rawUpdated);
     setCatalogProducts(updated);
     if (selectedTenant) {
       const cur = loadTenantData(selectedTenant.id);
@@ -3946,7 +3949,7 @@ export default function App() {
     const isTrialExpiredGate = tenantSubscriptionStatus?.status === 'trial_expired';
     const isPausedByTrialEnd = selectedTenant.subscription?.pausedBy === 'trial_expired';
     return (
-      <div className="min-h-screen bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="min-h-dvh bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4 sm:p-6 font-sans">
         <div className="bg-[#0B1933] border border-[#B6C2D2]/25 rounded-2xl p-6 sm:p-8 max-w-5xl w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <span
@@ -4126,7 +4129,7 @@ export default function App() {
           );
           return (
             <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+              <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92dvh] overflow-y-auto">
                 <div className="px-5 py-4 bg-[#0B1933] text-white flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-300">
@@ -4260,7 +4263,7 @@ export default function App() {
         config.panelTheme,
         Boolean(selectedTenant && getTenantEffectiveFeatureAccess(selectedTenant).canAccessFullFeatures)
       )}
-      className="rf-panel min-h-screen bg-[#F4F6F9] dark:bg-[#071021] text-slate-800 dark:text-[#E2E8F0] font-sans flex"
+      className="rf-panel min-h-dvh bg-[#F4F6F9] dark:bg-[#071021] text-slate-800 dark:text-[#E2E8F0] font-sans flex"
     >
       {selectedTenant && (
         <CounterSaleModal
@@ -4319,7 +4322,7 @@ export default function App() {
       )}
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#0B1933] text-white border border-[#B6C2D2]/30 dark:bg-[#E2E8F0] dark:text-[#091428] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+        <div role="status" className="fixed bottom-24 lg:bottom-5 inset-x-4 lg:inset-x-auto lg:right-5 z-50 bg-[#0B1933] text-white border border-[#B6C2D2]/30 dark:bg-[#E2E8F0] dark:text-[#091428] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -4363,8 +4366,8 @@ export default function App() {
         planSectionLabel={tenantFeatureAccess.sectionLabel}
       />
 
-      {/* Right Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Right Main Column (en celular deja lugar a la barra inferior) */}
+      <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
         {/* Top Bar Header */}
         <Header
           config={config}
@@ -5748,6 +5751,15 @@ export default function App() {
         )}
       </main>
       </div>
+
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelect={handleSelectTab}
+        onCounterSale={canCounterSale ? openCounterSale : undefined}
+        showCatalog={tenantFeatureAccess.canAccessWebCatalog}
+        onOpenMenu={() => setIsMobileSidebarOpen(true)}
+        catalogBadge={ordersToPrepareCount}
+      />
 
       {/* Global Modals */}
       <QuickGuideModal
