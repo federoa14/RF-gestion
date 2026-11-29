@@ -4468,22 +4468,22 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
                             )}
                           </div>
                         ) : (
-                          <div className="flex items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <span className="text-base font-bold font-mono tabular-nums text-slate-900">
+                              <span className="text-base font-bold font-mono tabular-nums text-slate-900 whitespace-nowrap">
                                 {formatCurrency(product.price, currency)}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => openQuickPriceEditor(product, 'fixed')}
                                 title="Editar precio rápido ($ valor nuevo o % porcentaje)"
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0"
+                                className="tap-compact inline-flex items-center gap-1 px-2 py-1.5 sm:px-1.5 sm:py-0.5 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[10px] font-bold text-slate-700 cursor-pointer shrink-0 whitespace-nowrap"
                               >
                                 <DollarSign className="w-3 h-3 text-[#0B1933]" />
                                 <span>/ %</span>
                               </button>
                             </div>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-0.5 sm:gap-1 ml-auto">
                               <button
                                 type="button"
                                 onClick={() => handleToggleProductAvailability(product.id)}

@@ -154,3 +154,6 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Problema reportado:** al salir de Boletas (Clientes, cobros, etc.) había que achicar la página para verla completa.
 - **Arreglo:** Cartera de Clientes (tarjetas y filtro "De quién es"), WhatsApp Automático (selector de filtros) e Historial Ventas Web (desplegable) se pasaban del ancho; ahora se acomodan. Regla general en `src/index.css`: ningún `select/input` supera el ancho de la pantalla en celular. Test `todas las secciones del menú entran en el ancho de la pantalla` recorre las 13 secciones a 360 px.
 - **Bug real encontrado:** en una cuenta sin administradores cargados, "Avisos a Vendedores" y "Auditoría de Mora" mostraban la pantalla de error ("Algo salió mal"). `activeAdmin` ahora siempre existe (operador por defecto).
+
+## 2026-11-29 — Catálogo en celular
+- Tarjeta de producto: el precio ya no se parte en dos líneas (`$` arriba, monto abajo) y los íconos de acción (ocultar, código, editar, borrar) bajan a su propia fila en vez de amontonarse. Se revisaron todas las pestañas y subsecciones del catálogo a 360 px con productos, variantes, cajas y pedidos: ninguna se ensancha más que la pantalla.
