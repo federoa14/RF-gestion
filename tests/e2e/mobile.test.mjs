@@ -102,7 +102,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
     await page.locator('button', { hasText: /Agregar|Nuevo producto|Cargar producto/ }).first().click();
@@ -117,7 +117,7 @@ for (const w of [360, 320]) {
     const vp = { width: w, height: 740 };
     let { page, context } = await openPage(app.browser, fixtures.makeSeed(), vp);
     await loginAsOwner(page); await page.waitForSelector('text=Almacén Uno', { timeout: 20000 }); await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
     await audit(page, w + '-cat-productos');
@@ -235,7 +235,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.waitForSelector('[aria-label="Carritos para recordar"]', { timeout: 15000 });
     await audit(page, w + '-aviso-carritos');
@@ -256,7 +256,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.locator('[role=tablist][aria-label="Secciones del catálogo"] button', { hasText: 'Pedidos y ventas' }).click();
     await page.locator('button', { hasText: 'Caja del día' }).click();
@@ -275,7 +275,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button[aria-label="Abrir menú lateral"]').first().click();
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Más' }).click();
     await page.locator('button:visible', { hasText: 'Catálogo Online' }).first().click();
     await page.locator('[role=tablist][aria-label="Secciones del catálogo"] button', { hasText: 'Clientes y promos' }).click();
     await page.locator('button', { hasText: 'Club de puntos' }).first().click();
