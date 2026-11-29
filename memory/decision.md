@@ -63,7 +63,7 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 ## 2026-11-25 — Revisión de código y pruebas
 - **Hallazgo:** un comercio no podía guardar cambios en su fila de `businesses` (upsert bloqueado por la política de alta, solo superadmin): la aceptación de términos, el cambio de plan y el diseño del panel no persistían desde su cuenta. Ahora usa `update` si no es superadmin.
 - **Pruebas:** `tests/e2e` cubre diseño de página, panel con color, filtros, Plan 2 bloqueado, términos y venta de mostrador.
-- **Pendiente:** `bun.lock` no incluye `@zxing/*` (solo `package-lock.json`); mover fotos a Storage; campo de TNA del BNA no se puede vaciar del todo.
+- **Pendiente:** campo de TNA del BNA no se puede vaciar del todo. (Fotos a Storage: hecho el 2026-11-26.)
 
 ## 2026-11-25 — Regalar un año desde SuperGestión
 - **Decisión:** en la lista de empresas hay un botón visible "Regalar 1 año" (cortesía, sin cobro, queda registrado con monto $ 0 y pide confirmación) y un aviso sobre la tabla. El botón anterior pasó a llamarse "Año pagado (12M)" y registra el pago del año con descuento.
@@ -139,7 +139,7 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Ventana de cobro:** en la venta de mostrador, "Cobrar" abre una ventana aparte con Efectivo, Tarjeta, Cuenta corriente (+ Transferencia, Mercado Pago y Mixto), cliente opcional ("Sin cliente" / "Agregar cliente"; para cuenta corriente el nombre es obligatorio). Efectivo: se escribe lo que entrega el cliente y muestra el vuelto; si no alcanza, no deja cobrar. El stock se descuenta recién al confirmar. La tarjeta aparece en la caja del día (`tarjeta` en `paymentBreakdown`).
 - **Descuento manual:** porcentaje escrito a mano (0–100, decimales), a toda la compra o solo a productos elegidos. El total con descuento es el que se cobra (vuelto, caja, puntos, cuenta corriente). Se guarda en `counterDiscount` de la venta y en cada renglón.
 - **Adherir mayorista (cajas/packs):** en el formulario de producto se marca "es una caja o pack", se elige el producto individual (y variante si tiene) y cuántas unidades trae. Vender una caja descuenta `unidades × cantidad` del producto base; el stock de la caja se recalcula solo (`syncPackStocks`). Las cajas no tienen variantes ni stock propio. Disponible en todos los planes con catálogo.
-- **Pendiente de revisión del dueño:** PR abierto, sin merge (toca plata).
+- **Estado:** ya integrado a `main` (PR #29).
 
 ## 2026-11-29 — Ventanas emergentes en celular
 - **Problema reportado:** en el teléfono las ventanas emergentes quedaban cortadas y había que achicar la pantalla para usarlas.
@@ -157,3 +157,6 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 
 ## 2026-11-29 — Catálogo en celular
 - Tarjeta de producto: el precio ya no se parte en dos líneas (`$` arriba, monto abajo) y los íconos de acción (ocultar, código, editar, borrar) bajan a su propia fila en vez de amontonarse. Se revisaron todas las pestañas y subsecciones del catálogo a 360 px con productos, variantes, cajas y pedidos: ninguna se ensancha más que la pantalla.
+
+## 2026-11-29 — Lockfile de bun al día
+- **Decisión:** el CI instala con `bun install --frozen-lockfile`, así que `bun.lock` debe commitearse junto a `package-lock.json` cada vez que cambien dependencias (`bun install`). Estaba desactualizado (faltaban `@zxing/*`, `read-excel-file`, `write-excel-file`); regenerado.
