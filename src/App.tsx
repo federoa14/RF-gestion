@@ -3948,7 +3948,7 @@ export default function App() {
     const isTrialExpiredGate = tenantSubscriptionStatus?.status === 'trial_expired';
     const isPausedByTrialEnd = selectedTenant.subscription?.pausedBy === 'trial_expired';
     return (
-      <div className="min-h-screen bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="min-h-dvh bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4 sm:p-6 font-sans">
         <div className="bg-[#0B1933] border border-[#B6C2D2]/25 rounded-2xl p-6 sm:p-8 max-w-5xl w-full space-y-6 shadow-2xl">
           <div className="text-center space-y-2">
             <span
@@ -4128,7 +4128,7 @@ export default function App() {
           );
           return (
             <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] overflow-y-auto">
+              <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92dvh] overflow-y-auto">
                 <div className="px-5 py-4 bg-[#0B1933] text-white flex items-center justify-between gap-3">
                   <div>
                     <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-sky-300">
@@ -4262,7 +4262,7 @@ export default function App() {
         config.panelTheme,
         Boolean(selectedTenant && getTenantEffectiveFeatureAccess(selectedTenant).canAccessFullFeatures)
       )}
-      className="rf-panel min-h-screen bg-[#F4F6F9] dark:bg-[#071021] text-slate-800 dark:text-[#E2E8F0] font-sans flex"
+      className="rf-panel min-h-dvh bg-[#F4F6F9] dark:bg-[#071021] text-slate-800 dark:text-[#E2E8F0] font-sans flex"
     >
       {selectedTenant && (
         <CounterSaleModal

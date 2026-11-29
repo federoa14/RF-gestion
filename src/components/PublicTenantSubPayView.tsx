@@ -274,7 +274,7 @@ export const PublicTenantSubPayView: React.FC<PublicTenantSubPayViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#071021] text-[#E2E8F0] flex flex-col items-center justify-center p-4 sm:p-6">
+    <div className="min-h-dvh bg-[#071021] text-[#E2E8F0] flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-xl bg-[#0B1933] border border-[#B6C2D2]/25 rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="bg-[#091428] px-6 py-5 border-b border-[#B6C2D2]/20 flex items-center justify-between gap-3">

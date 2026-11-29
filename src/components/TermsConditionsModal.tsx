@@ -112,7 +112,7 @@ export const TermsConditionsModal: React.FC<TermsConditionsModalProps> = ({
         </div>
 
         <div className="p-5 space-y-4">
-          <TermsConditionsScrollBox variant="light" maxHeightClass="max-h-[56vh]" />
+          <TermsConditionsScrollBox variant="light" maxHeightClass="max-h-[56dvh]" />
 
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-2 border-t border-slate-200">
             <button

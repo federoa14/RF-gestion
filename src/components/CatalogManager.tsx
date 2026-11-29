@@ -8880,7 +8880,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
       {/* MODAL ALTA / EDICIÓN DE PRODUCTO */}
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-lg max-h-[92dvh] overflow-y-auto">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900">
                 {editingProduct ? 'Editar Producto del Catálogo' : 'Nuevo Producto en Catálogo'}
@@ -9744,7 +9744,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
       {/* MODAL IMPORTACIÓN MASIVA DESDE EXCEL / CSV */}
       {isCsvImportModalOpen && (
         <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-emerald-700" />

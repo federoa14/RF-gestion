@@ -374,7 +374,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
   return (
     <>
       <div className="fixed inset-0 z-[70] bg-slate-950/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Venta de mostrador">
-        <div className="bg-white w-full sm:max-w-2xl max-h-[96vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        <div className="bg-white w-full sm:max-w-2xl max-h-[96dvh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
           <div className="px-4 py-3 bg-[#0B1933] text-white flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-sm font-bold">
               <ShoppingBag className="w-4 h-4" />
@@ -611,7 +611,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
 
       {payOpen && (
         <div className="fixed inset-0 z-[75] bg-slate-950/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Cobrar venta">
-          <div className="bg-white w-full sm:max-w-md max-h-[96vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+          <div className="bg-white w-full sm:max-w-md max-h-[96dvh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
             <div className="px-4 py-3 bg-emerald-700 text-white flex items-center justify-between gap-3">
               <button type="button" onClick={() => setPayOpen(false)} className="inline-flex items-center gap-1.5 text-sm font-bold cursor-pointer">
                 <ArrowLeft className="w-4 h-4" /> Cobrar

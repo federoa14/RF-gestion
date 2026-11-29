@@ -452,7 +452,7 @@ export const WebOrderReturnModal: React.FC<WebOrderReturnModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[75] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-[#0B1933] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-auto max-h-[94vh] flex flex-col">
+      <div className="bg-white dark:bg-[#0B1933] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden my-auto max-h-[94dvh] flex flex-col">
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-700 bg-[#0B1933] text-white flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

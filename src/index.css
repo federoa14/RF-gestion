@@ -218,3 +218,24 @@ textarea.flex-1 {
 .flex > button.whitespace-nowrap {
   flex-shrink: 0;
 }
+
+/* ===========================================================================
+   VENTANAS EMERGENTES EN CELULAR
+   - Una ventana centrada que es más alta que la pantalla se cortaba por arriba y
+     no se podía subir. Ahora se alinea arriba, se centra con margen automático y
+     la capa de fondo hace scroll: siempre se llega a todo el contenido.
+   - La altura usa dvh (la parte realmente visible, sin la barra del navegador).
+   =========================================================================== */
+.fixed.inset-0.flex.items-center {
+  align-items: flex-start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.fixed.inset-0.flex.items-center > :first-child {
+  margin-block: auto;
+  max-width: 100%;
+}
+/* Ventanas tipo "hoja" que salen desde abajo: nunca más altas que la pantalla visible */
+.fixed.inset-0.flex > [class*='rounded-t-2xl'] {
+  max-height: 100dvh;
+}

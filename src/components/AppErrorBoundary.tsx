@@ -20,7 +20,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+      <div className="min-h-dvh flex items-center justify-center p-6 bg-slate-50">
         <div className="max-w-sm w-full bg-white border border-slate-200 rounded-2xl p-6 text-center space-y-3 shadow-sm">
           <h1 className="text-base font-bold text-slate-900">Algo salió mal</h1>
           <p className="text-sm text-slate-600">

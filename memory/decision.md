@@ -140,3 +140,7 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Descuento manual:** porcentaje escrito a mano (0–100, decimales), a toda la compra o solo a productos elegidos. El total con descuento es el que se cobra (vuelto, caja, puntos, cuenta corriente). Se guarda en `counterDiscount` de la venta y en cada renglón.
 - **Adherir mayorista (cajas/packs):** en el formulario de producto se marca "es una caja o pack", se elige el producto individual (y variante si tiene) y cuántas unidades trae. Vender una caja descuenta `unidades × cantidad` del producto base; el stock de la caja se recalcula solo (`syncPackStocks`). Las cajas no tienen variantes ni stock propio. Disponible en todos los planes con catálogo.
 - **Pendiente de revisión del dueño:** PR abierto, sin merge (toca plata).
+
+## 2026-11-29 — Ventanas emergentes en celular
+- **Problema reportado:** en el teléfono las ventanas emergentes quedaban cortadas y había que achicar la pantalla para usarlas.
+- **Causa y arreglo:** las ventanas centradas más altas que la pantalla se cortaban por arriba y no se podía subir; además `vh` ignora la barra del navegador del celular. Ahora hay una regla global en `src/index.css` (la capa de fondo hace scroll y la ventana se centra con margen automático) y las alturas pasaron a `dvh` (`max-h-[..dvh]`, `min-h-dvh`, `h-dvh`). Hay tests de celular que lo verifican (`tests/e2e/mobile.test.mjs`). Al crear ventanas nuevas: usar `dvh`, no `vh`.

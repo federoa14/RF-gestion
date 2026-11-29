@@ -32,7 +32,7 @@ export const TermsAcceptanceGate: React.FC<TermsAcceptanceGateProps> = ({ onAcce
           </div>
         </div>
         <div className="p-5 space-y-4">
-          <TermsConditionsScrollBox variant="light" maxHeightClass="max-h-[50vh]" />
+          <TermsConditionsScrollBox variant="light" maxHeightClass="max-h-[50dvh]" />
           <label className="flex items-start gap-2 text-xs text-slate-800 cursor-pointer">
             <input
               type="checkbox"

@@ -2293,7 +2293,7 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <div className="w-10 h-10 rounded-xl bg-[#0B1933] text-white flex items-center justify-center mx-auto">
             <Store className="w-5 h-5" />
@@ -2306,7 +2306,7 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
 
   if (!catalog) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center space-y-4 shadow-xs">
           <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
             <Store className="w-6 h-6" />
@@ -2332,7 +2332,7 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
 
   if (!catalog.enabledBySuperAdmin || !catalog.published) {
     return (
-      <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center p-6">
+      <div className="min-h-dvh bg-[#F8FAFC] flex items-center justify-center p-6">
         <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center space-y-4 shadow-xs">
           <div className="w-12 h-12 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center mx-auto">
             <Store className="w-6 h-6" />
@@ -2437,7 +2437,7 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
   return (
     <div
       {...storeThemeRootProps}
-      className={`${storeThemeRootProps.className} min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col`}
+      className={`${storeThemeRootProps.className} min-h-dvh bg-[#F8FAFC] text-slate-900 flex flex-col`}
     >
       {pendingAdd && (
         <CartContactPrompt
@@ -5635,12 +5635,12 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
               </button>
             </div>
 
-            <div className="relative bg-slate-100 flex items-center justify-center p-3 min-h-[300px] max-h-[72vh]">
+            <div className="relative bg-slate-100 flex items-center justify-center p-3 min-h-[300px] max-h-[72dvh]">
               <img
                 src={zoomedGallery.images[zoomedGallery.index]}
                 alt={`${zoomedGallery.title} ${zoomedGallery.index + 1}`}
                 referrerPolicy="no-referrer"
-                className="max-h-[65vh] w-auto object-contain rounded-lg"
+                className="max-h-[65dvh] w-auto object-contain rounded-lg"
               />
               {zoomedGallery.images.length > 1 && (
                 <>

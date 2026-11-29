@@ -269,7 +269,7 @@ export const ClientAccountStatementModal: React.FC<ClientAccountStatementModalPr
         </div>
 
         {/* Body */}
-        <div className="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div className="p-5 space-y-4 max-h-[82dvh] overflow-y-auto">
           {/* Summary KPI Strip */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-xl bg-[#F4F6F9] dark:bg-[#091428] border border-[#CBD5E1] dark:border-[#B6C2D2]/20">

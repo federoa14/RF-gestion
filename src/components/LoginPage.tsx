@@ -266,7 +266,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#060E1D] via-[#0A172E] to-[#071021] flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
+    <div className="min-h-dvh bg-gradient-to-b from-[#060E1D] via-[#0A172E] to-[#071021] flex flex-col justify-center items-center px-4 py-8 relative overflow-hidden">
       {/* Main Container */}
       <div className={`w-full relative z-10 transition-all ${authMode === 'register' ? 'max-w-lg' : 'max-w-md'}`}>
         {/* Brand Header */}

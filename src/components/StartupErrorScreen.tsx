@@ -24,7 +24,7 @@ export const StartupErrorScreen: React.FC<StartupErrorScreenProps> = ({ kind, er
   };
 
   return (
-    <div className="min-h-screen bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4">
+    <div className="min-h-dvh bg-[#071021] text-[#E2E8F0] flex items-center justify-center p-4">
       <div role="alert" className="w-full max-w-md bg-[#0B1933] border border-[#B6C2D2]/25 rounded-2xl p-6 space-y-4 text-center">
         <div className="w-12 h-12 mx-auto rounded-xl bg-[#13264A] border border-[#B6C2D2]/25 flex items-center justify-center">
           <Icon className="w-6 h-6 text-amber-300" aria-hidden="true" />

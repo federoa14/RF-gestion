@@ -133,7 +133,7 @@ export const QrFlyerModal: React.FC<QrFlyerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[70] bg-slate-950/70 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-label="Flyer con QR de la tienda">
-      <div className="bg-white w-full sm:max-w-4xl max-h-[96vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="bg-white w-full sm:max-w-4xl max-h-[96dvh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         <div className="px-4 py-3 bg-[#0B1933] text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm font-bold">
             <QrCode className="w-4 h-4" />
@@ -233,7 +233,7 @@ export const QrFlyerModal: React.FC<QrFlyerModalProps> = ({
           <div className="space-y-3">
             <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-3 flex items-center justify-center min-h-[320px]">
               {preview ? (
-                <img src={preview} alt="Vista previa del flyer con QR" className="max-h-[56vh] max-w-full rounded-lg shadow-lg" />
+                <img src={preview} alt="Vista previa del flyer con QR" className="max-h-[56dvh] max-w-full rounded-lg shadow-lg" />
               ) : (
                 <ImageIcon className="w-10 h-10 text-slate-300" />
               )}
