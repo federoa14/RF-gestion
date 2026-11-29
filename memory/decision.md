@@ -63,7 +63,7 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 ## 2026-11-25 — Revisión de código y pruebas
 - **Hallazgo:** un comercio no podía guardar cambios en su fila de `businesses` (upsert bloqueado por la política de alta, solo superadmin): la aceptación de términos, el cambio de plan y el diseño del panel no persistían desde su cuenta. Ahora usa `update` si no es superadmin.
 - **Pruebas:** `tests/e2e` cubre diseño de página, panel con color, filtros, Plan 2 bloqueado, términos y venta de mostrador.
-- **Pendiente:** campo de TNA del BNA no se puede vaciar del todo. (Fotos a Storage: hecho el 2026-11-26.)
+- **Resuelto 2026-11-29:** el campo de TNA del BNA ahora se puede vaciar mientras se escribe; al salir vacío vuelve a la referencia (40%). (Fotos a Storage: hecho el 2026-11-26.)
 
 ## 2026-11-25 — Regalar un año desde SuperGestión
 - **Decisión:** en la lista de empresas hay un botón visible "Regalar 1 año" (cortesía, sin cobro, queda registrado con monto $ 0 y pide confirmación) y un aviso sobre la tabla. El botón anterior pasó a llamarse "Año pagado (12M)" y registra el pago del año con descuento.

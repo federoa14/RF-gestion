@@ -181,6 +181,7 @@ export const NewBoletaModal: React.FC<NewBoletaModalProps> = ({
   const [saleMode, setSaleMode] = useState<SaleMode>('standard');
   const [downPaymentStr, setDownPaymentStr] = useState<string>('');
   const [installmentsCount, setInstallmentsCount] = useState<number>(3);
+  const [bnaTnaDraft, setBnaTnaDraft] = useState<string | null>(null);
   const [liveRates, setLiveRates] = useState<ArgentinaLiveRates>({ ...DEFAULT_ARGENTINA_RATES_FALLBACK, personalLoansTna: getBnaTna(), sourceLabel: 'Banco Nación (referencia)' });
   const [isLoadingLiveRates, setIsLoadingLiveRates] = useState<boolean>(false);
   const [hasManualInterestOverride, setHasManualInterestOverride] = useState<boolean>(false);
@@ -2232,16 +2233,31 @@ export const NewBoletaModal: React.FC<NewBoletaModalProps> = ({
                               min={1}
                               max={300}
                               step={0.5}
-                              value={liveRates.personalLoansTna}
+                              value={bnaTnaDraft ?? liveRates.personalLoansTna}
                               onChange={(e) => {
+                                // Se puede borrar el campo mientras se escribe; vacío = vuelve a la referencia al salir.
+                                setBnaTnaDraft(e.target.value);
                                 const v = Math.max(0, Number(e.target.value) || 0);
-                                setBnaTna(v > 0 ? v : null);
+                                if (v <= 0) return;
+                                setBnaTna(v);
                                 setLiveRates((prev) => ({
                                   ...prev,
-                                  personalLoansTna: v > 0 ? v : getBnaTna(),
+                                  personalLoansTna: v,
                                   sourceLabel: isBnaTnaCustomized() ? 'Banco Nación (tasa ajustada por vos)' : 'Banco Nación (referencia)',
                                 }));
                                 setHasManualInterestOverride(false);
+                              }}
+                              onBlur={() => {
+                                if (bnaTnaDraft !== null && !(Number(bnaTnaDraft) > 0)) {
+                                  setBnaTna(null);
+                                  setLiveRates((prev) => ({
+                                    ...prev,
+                                    personalLoansTna: getBnaTna(),
+                                    sourceLabel: 'Banco Nación (referencia)',
+                                  }));
+                                  setHasManualInterestOverride(false);
+                                }
+                                setBnaTnaDraft(null);
                               }}
                               className="w-16 px-1 py-0.5 rounded border border-[#CBD5E1] dark:border-[#B6C2D2]/25 bg-white dark:bg-[#071021] font-mono font-bold text-[#0B1933] dark:text-white"
                             />
