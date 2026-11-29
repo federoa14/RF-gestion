@@ -144,3 +144,8 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 ## 2026-11-29 — Ventanas emergentes en celular
 - **Problema reportado:** en el teléfono las ventanas emergentes quedaban cortadas y había que achicar la pantalla para usarlas.
 - **Causa y arreglo:** las ventanas centradas más altas que la pantalla se cortaban por arriba y no se podía subir; además `vh` ignora la barra del navegador del celular. Ahora hay una regla global en `src/index.css` (la capa de fondo hace scroll y la ventana se centra con margen automático) y las alturas pasaron a `dvh` (`max-h-[..dvh]`, `min-h-dvh`, `h-dvh`). Hay tests de celular que lo verifican (`tests/e2e/mobile.test.mjs`). Al crear ventanas nuevas: usar `dvh`, no `vh`.
+
+## 2026-11-29 — Revisión estética y de navegación
+- **Celular:** barra de navegación inferior (`MobileBottomNav`: Boletas, Clientes, **Cobrar** destacado al centro, Catálogo, Más) para llegar a lo principal con el pulgar; en el encabezado se oculta "Cobrar" en celular porque ya está en la barra. "Primeros pasos" arranca plegado en celular. Botones del catálogo en cuadrícula. El aviso (toast) queda centrado arriba de la barra.
+- **General:** foco visible con teclado, sin parpadeo gris al tocar, transiciones suaves en botones. Escritorio sin cambios de estructura.
+- **Criterio de diseño:** mantener la identidad actual (azul marino, tarjetas blancas, tipografía Plus Jakarta Sans); mejorar la navegación antes que rediseñar.

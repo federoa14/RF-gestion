@@ -3088,11 +3088,11 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleTogglePublished}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors cursor-pointer whitespace-nowrap"
             >
               {settings.published !== false ? (
                 <>
@@ -3110,7 +3110,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={() => onOpenPublicPreview(catalogHandle)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-800 transition-colors cursor-pointer whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#0B1933]" />
               <span>Ver Página Pública</span>
@@ -3119,7 +3119,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={handleShareCatalogWhatsApp}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <MessageCircle className="w-3.5 h-3.5" />
               <span>Difundir por WhatsApp</span>
@@ -3128,7 +3128,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
             <button
               type="button"
               onClick={openNewProductModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-[#0B1933] hover:bg-[#13264A] text-white transition-colors cursor-pointer whitespace-nowrap"
+              className="col-span-2 sm:col-span-1 order-first sm:order-none inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-bold bg-[#0B1933] hover:bg-[#13264A] text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Agregar Producto</span>

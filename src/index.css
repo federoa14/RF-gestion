@@ -239,3 +239,20 @@ textarea.flex-1 {
 .fixed.inset-0.flex > [class*='rounded-t-2xl'] {
   max-height: 100dvh;
 }
+
+/* ===========================================================================
+   DETALLES DE USO (todas las pantallas)
+   - Foco visible al navegar con teclado (accesibilidad), sin molestar al tocar con el dedo.
+   - Sin el parpadeo gris al tocar en el celular y sin zoom de doble toque en botones.
+   =========================================================================== */
+:where(a, button, [role='button'], input, select, textarea, summary):focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+button, [role='button'], a, label, select {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+button, [role='button'] {
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}

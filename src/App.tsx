@@ -105,6 +105,7 @@ import { analyzeColdClientsForIndumentaria } from './utils/coldClientsRadar';
 import { applyOrderStockDeltaToProducts, normalizeDni, syncPackStocks } from './utils/catalogStock';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { QuickGuideModal } from './components/QuickGuideModal';
 import { EditBrandModal } from './components/EditBrandModal';
 import { OnboardingChecklist, type OnboardingStep } from './components/OnboardingChecklist';
@@ -4321,7 +4322,7 @@ export default function App() {
       )}
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 bg-[#0B1933] text-white border border-[#B6C2D2]/30 dark:bg-[#E2E8F0] dark:text-[#091428] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
+        <div role="status" className="fixed bottom-24 lg:bottom-5 inset-x-4 lg:inset-x-auto lg:right-5 z-50 bg-[#0B1933] text-white border border-[#B6C2D2]/30 dark:bg-[#E2E8F0] dark:text-[#091428] px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2.5 text-xs font-semibold">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />
           <span>{toastMessage}</span>
         </div>
@@ -4365,8 +4366,8 @@ export default function App() {
         planSectionLabel={tenantFeatureAccess.sectionLabel}
       />
 
-      {/* Right Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Right Main Column (en celular deja lugar a la barra inferior) */}
+      <div className="flex-1 flex flex-col min-w-0 pb-24 lg:pb-0">
         {/* Top Bar Header */}
         <Header
           config={config}
@@ -5750,6 +5751,15 @@ export default function App() {
         )}
       </main>
       </div>
+
+      <MobileBottomNav
+        activeTab={activeTab}
+        onSelect={handleSelectTab}
+        onCounterSale={canCounterSale ? openCounterSale : undefined}
+        showCatalog={tenantFeatureAccess.canAccessWebCatalog}
+        onOpenMenu={() => setIsMobileSidebarOpen(true)}
+        catalogBadge={ordersToPrepareCount}
+      />
 
       {/* Global Modals */}
       <QuickGuideModal

@@ -58,7 +58,7 @@ for (const w of [360, 320]) {
     await loginAsOwner(page);
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
-    await page.locator('button', { hasText: /Cobrar/ }).first().click();
+    await page.locator('button[aria-label="Cobrar / Venta"]:visible').first().click();
     const dlg = page.locator('[aria-label="Venta de mostrador"]');
     await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
     await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
@@ -186,7 +186,7 @@ for (const w of [360, 320]) {
     await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
     await page.keyboard.press('Escape');
     await audit(page, w + '-panel');
-    await page.locator('button', { hasText: /Cobrar/ }).first().click();
+    await page.locator('button[aria-label="Cobrar / Venta"]:visible').first().click();
     await audit(page, w + '-mostrador');
     const dlg = page.locator('[aria-label="Venta de mostrador"]');
     await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
@@ -286,3 +286,24 @@ for (const w of [360, 320]) {
     await context.close();
   });
 }
+
+test('movil barra de navegación inferior: se ve en celular, navega y no tapa el contenido', async () => {
+  let { page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: 390, height: 780 });
+  await loginAsOwner(page);
+  await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+  await page.keyboard.press('Escape');
+  const nav = page.locator('nav[aria-label="Navegación principal"]');
+  await nav.waitFor({ timeout: 5000 });
+  const box = await nav.boundingBox();
+  assert.ok(box && Math.abs(box.y + box.height - 780) <= 1, 'la barra queda pegada abajo');
+  await nav.locator('button', { hasText: 'Catálogo' }).click();
+  await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
+  assert.match(await nav.locator('[aria-current=page]').innerText(), /Catálogo/);
+  await context.close();
+  // en computadora no aparece
+  ({ page, context } = await openPage(app.browser, fixtures.makeSeed(), { width: 1280, height: 800 }));
+  await loginAsOwner(page);
+  await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+  assert.equal(await page.locator('nav[aria-label="Navegación principal"]').isVisible(), false);
+  await context.close();
+});

@@ -254,7 +254,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenCounterSale}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-xs font-bold border border-emerald-300/60 transition-colors cursor-pointer shadow-xs"
+              className="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500 hover:bg-emerald-400 text-white rounded-lg text-xs font-bold border border-emerald-300/60 transition-colors cursor-pointer shadow-xs"
               title="Vender en el mostrador escaneando códigos de barras o cargando a mano"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
