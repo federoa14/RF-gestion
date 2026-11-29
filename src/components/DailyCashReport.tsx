@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Banknote, CalendarDays, Landmark, Receipt, Smartphone, Undo2, Wallet } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, Landmark, Receipt, Smartphone, Undo2, Wallet } from 'lucide-react';
 import type { CatalogPickupOrder } from '../types';
 import { buildDailyReport, getOrderPaymentSplit, isCounterSale, localDayKey } from '../utils/salesReport';
 
@@ -24,6 +24,7 @@ export const DailyCashReport: React.FC<DailyCashReportProps> = ({ orders, curren
   const cards: Array<{ label: string; value: number; icon: React.ReactNode; tone?: string }> = [
     { label: 'Vendido', value: report.totalSold, icon: <Receipt className="w-4 h-4" /> },
     { label: 'Efectivo', value: report.efectivo, icon: <Banknote className="w-4 h-4" />, tone: 'text-emerald-700' },
+    { label: 'Tarjeta', value: report.tarjeta, icon: <CreditCard className="w-4 h-4" />, tone: 'text-violet-700' },
     { label: 'Transferencia', value: report.transferencia, icon: <Landmark className="w-4 h-4" />, tone: 'text-sky-700' },
     { label: 'Mercado Pago', value: report.mercadopago, icon: <Smartphone className="w-4 h-4" />, tone: 'text-indigo-700' },
     { label: 'A cuenta (por cobrar)', value: report.aCuenta, icon: <Wallet className="w-4 h-4" />, tone: 'text-amber-700' },
@@ -97,6 +98,7 @@ export const DailyCashReport: React.FC<DailyCashReportProps> = ({ orders, curren
               const sp = getOrderPaymentSplit(o);
               const chips: Array<[string, number]> = [
                 ['Efectivo', sp.efectivo],
+                ['Tarjeta', sp.tarjeta],
                 ['Transf.', sp.transferencia],
                 ['MP', sp.mercadopago],
                 ['A cuenta', sp.aCuenta],
@@ -116,6 +118,11 @@ export const DailyCashReport: React.FC<DailyCashReportProps> = ({ orders, curren
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 mt-1">
+                      {o.counterDiscount && o.counterDiscount.amount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border bg-rose-50 border-rose-200 text-rose-800">
+                          Descuento {o.counterDiscount.percent}% −{fmt(o.counterDiscount.amount)}
+                        </span>
+                      )}
                       {chips
                         .filter(([, v]) => v > 0)
                         .map(([name, v]) => (

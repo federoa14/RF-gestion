@@ -90,7 +90,10 @@ for (const w of [360, 320]) {
     await page.locator('button', { hasText: 'Mi Carrito' }).first().click();
     await audit(page, w + '-tienda-carrito');
     await context.close();
-    ({ page, context } = await openPage(app.browser, fixtures.makeSeed(), vp));
+    const panelSeed = fixtures.makeSeed();
+    const nowIso = new Date().toISOString();
+    panelSeed.tables.catalog_products = [{ business_id: 'biz1', id: 'p1', data: { id: 'p1', name: 'Yerba 1kg', description: '', price: 2500, category: 'Almacén', available: true, stockQuantity: 10, createdAt: nowIso, updatedAt: nowIso } }];
+    ({ page, context } = await openPage(app.browser, panelSeed, vp));
     await page.waitForSelector('input[placeholder="Usuario o correo electrónico"]', { timeout: 20000 });
     await audit(page, w + '-login');
     await loginAsOwner(page);
@@ -99,8 +102,18 @@ for (const w of [360, 320]) {
     await audit(page, w + '-panel');
     await page.locator('button', { hasText: /Cobrar/ }).first().click();
     await audit(page, w + '-mostrador');
-    await page.locator('[aria-label="Venta de mostrador"] button[role=radio]', { hasText: 'Mixto' }).click();
-    await audit(page, w + '-mostrador-mixto');
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
+    await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
+    await dlg.locator('input[aria-label="Porcentaje de descuento"]').fill('10');
+    await audit(page, w + '-mostrador-descuento');
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.waitFor({ timeout: 5_000 });
+    await audit(page, w + '-cobrar');
+    await pay.locator('button[role=radio]', { hasText: 'Mixto' }).click();
+    await pay.locator('button[role=radio]', { hasText: 'Agregar cliente' }).click();
+    await audit(page, w + '-cobrar-mixto');
     await context.close();
   });
 }

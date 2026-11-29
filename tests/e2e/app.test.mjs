@@ -507,14 +507,17 @@ describe('Venta de mostrador y caja del día', () => {
     const dlg = page.locator('[aria-label="Venta de mostrador"]');
     await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
     await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
-    await dlg.locator('button[role=radio]', { hasText: 'Mixto' }).click();
-    await dlg.locator('input[aria-label="Monto en Efectivo"]').fill('1000');
-    await dlg.locator('input[aria-label="Monto en Transferencia"]').fill('1000');
-    // sin nombre no deja saldo a cuenta
     await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.waitFor({ timeout: 5_000 });
+    await pay.locator('button[role=radio]', { hasText: 'Mixto' }).click();
+    await pay.locator('input[aria-label="Monto en Efectivo"]').fill('1000');
+    await pay.locator('input[aria-label="Monto en Transferencia"]').fill('1000');
+    // sin nombre no deja saldo en cuenta corriente
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
     await page.waitForSelector('text=escribí el nombre del cliente', { timeout: 5_000 });
-    await dlg.locator('input[placeholder="Nombre del cliente"]').fill('Doña Rosa');
-    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    await pay.locator('input[placeholder="Nombre del cliente"]').fill('Doña Rosa');
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
     await dlg.waitFor({ state: 'detached', timeout: 5_000 });
     // caja del día
     await openCatalogSection(page, 'Pedidos y ventas');
@@ -545,9 +548,17 @@ describe('Venta de mostrador y caja del día', () => {
     const dlg = page.locator('[aria-label="Venta de mostrador"]');
     await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba');
     await dlg.locator('button', { hasText: 'Yerba 1kg' }).first().click();
-    await dlg.locator('input#cash-given').fill('3000');
-    await page.waitForSelector('text=Vuelto: $ 500', { timeout: 5_000 });
     await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.waitFor({ timeout: 5_000 });
+    // efectivo es lo primero: si entrega menos, no deja cobrar
+    await pay.locator('input#cash-given').fill('2000');
+    await page.waitForSelector('text=Falta: $ 500', { timeout: 5_000 });
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
+    await page.waitForSelector('text=El efectivo no alcanza', { timeout: 5_000 });
+    await pay.locator('input#cash-given').fill('3000');
+    await page.waitForSelector('text=Vuelto a dar: $ 500', { timeout: 5_000 });
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
     await dlg.waitFor({ state: 'detached' });
     await openCatalogSection(page, 'Pedidos y ventas');
     await page.locator('button', { hasText: 'Caja del día' }).click();
@@ -559,6 +570,65 @@ describe('Venta de mostrador y caja del día', () => {
     assert.match(await caja.innerText(), /Efectivo\s*\$\s*0/);
     await context.close();
   });
+  test('tarjeta con descuento solo a algunos productos: cobra el total con descuento y descuenta stock', async () => {
+    const seed = seedWithProduct();
+    const now = new Date().toISOString();
+    seed.tables.catalog_products.push({ business_id: 'biz1', id: 'p2', data: { id: 'p2', name: 'Fideos 500g', description: '', price: 1000, category: 'Almacén', available: true, sku: '7790002', stockQuantity: 5, createdAt: now, updatedAt: now } });
+    const { page, context, pageErrors } = await openPage(app.browser, seed);
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await page.locator('button', { hasText: 'Cobrar / Venta' }).click();
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    for (const q of ['Yerba', 'Fideos']) {
+      await dlg.locator('input[placeholder^="O buscá a mano"]').fill(q);
+      await dlg.locator('button', { hasText: q === 'Yerba' ? 'Yerba 1kg' : 'Fideos 500g' }).first().click();
+    }
+    // 2500 + 1000 = 3500; 10% solo a la yerba => 3250
+    await dlg.locator('input[aria-label="Porcentaje de descuento"]').fill('10');
+    await dlg.locator('button[role=radio]', { hasText: 'Solo algunos productos' }).click();
+    await dlg.locator('label', { hasText: 'Yerba 1kg' }).locator('input[type=checkbox]').check();
+    await page.waitForSelector('text=Descuento 10%: −$ 250', { timeout: 5_000 });
+    assert.match(await dlg.innerText(), /Total a cobrar \(con 10% de descuento\)\s*\$\s*3\.250/);
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.locator('button[role=radio]', { hasText: 'Tarjeta' }).click();
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
+    await dlg.waitFor({ state: 'detached', timeout: 5_000 });
+    await openCatalogSection(page, 'Pedidos y ventas');
+    await page.locator('button', { hasText: 'Caja del día' }).click();
+    const caja = page.locator('[aria-label="Caja del día"]');
+    await caja.waitFor({ timeout: 10_000 });
+    const text = await caja.innerText();
+    assert.match(text, /Tarjeta\s*\$\s*3\.250/);
+    assert.match(text, /Descuento 10%/);
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
+  test('caja/pack mayorista: vender una caja descuenta las unidades del producto individual', async () => {
+    const seed = seedWithProduct(); // Yerba 1kg, stock 10
+    const now = new Date().toISOString();
+    seed.tables.catalog_products.push({ business_id: 'biz1', id: 'p3', data: { id: 'p3', name: 'Caja de yerba x6', description: '', price: 13000, category: 'Almacén', available: true, sku: '7790999', packOfProductId: 'p1', packUnits: 6, stockQuantity: 1, createdAt: now, updatedAt: now } });
+    const { page, fake, context, pageErrors } = await openPage(app.browser, seed);
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await page.locator('button', { hasText: 'Cobrar / Venta' }).click();
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Caja de yerba');
+    await dlg.locator('button', { hasText: 'Caja de yerba x6' }).first().click();
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    const pay = page.locator('[aria-label="Cobrar venta"]');
+    await pay.locator('button', { hasText: /Confirmar cobro/ }).click();
+    await dlg.waitFor({ state: 'detached', timeout: 5_000 });
+    await page.waitForTimeout(2500);
+    const stockOf = (id) => fake.db.catalog_products.find((p) => p.id === id)?.data?.stockQuantity;
+    // 10 - 6 = 4 unidades de yerba; con 4 unidades quedan 0 cajas de 6
+    assert.equal(stockOf('p1'), 4, 'se descontaron las 6 unidades de la caja');
+    assert.equal(stockOf('p3'), 0, 'la caja se recalcula con las unidades que quedan');
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
   test('mostrador usa los productos del catálogo online, con su stock actual', async () => {
     const seed = seedWithProduct();
     const now = new Date().toISOString();

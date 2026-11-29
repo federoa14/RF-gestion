@@ -102,7 +102,7 @@ import {
   calculateExcessPaymentAllocation,
 } from './utils/businessMode';
 import { analyzeColdClientsForIndumentaria } from './utils/coldClientsRadar';
-import { applyOrderStockDeltaToProducts, normalizeDni } from './utils/catalogStock';
+import { applyOrderStockDeltaToProducts, normalizeDni, syncPackStocks } from './utils/catalogStock';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { QuickGuideModal } from './components/QuickGuideModal';
@@ -1311,7 +1311,9 @@ export default function App() {
     }
   };
 
-  const handleSaveCatalogProducts = (updated: CatalogProduct[]) => {
+  const handleSaveCatalogProducts = (rawUpdated: CatalogProduct[]) => {
+    // Las cajas/packs mayoristas tienen el stock de las unidades de su producto base
+    const updated = syncPackStocks(rawUpdated);
     setCatalogProducts(updated);
     if (selectedTenant) {
       const cur = loadTenantData(selectedTenant.id);

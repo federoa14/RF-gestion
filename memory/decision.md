@@ -134,3 +134,9 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 
 ## 2026-11-28 — Topes del Plan 2: 100 productos y 5 rubros
 - **Decisión:** el Plan 2 (Página Web Básica) sube de 50 a **100 productos**; los rubros siguen en **5**. Constante `PLAN_WEB_MAX_PRODUCTS` en `src/utils/tenantSubscription.ts`; textos de planes, términos y prueba gratis actualizados. No se subió `TERMS_VERSION` (no se vuelve a pedir aceptación por este cambio).
+
+## 2026-11-29 — Cobro en caja: ventana de pago, descuentos y cajas/packs mayoristas
+- **Ventana de cobro:** en la venta de mostrador, "Cobrar" abre una ventana aparte con Efectivo, Tarjeta, Cuenta corriente (+ Transferencia, Mercado Pago y Mixto), cliente opcional ("Sin cliente" / "Agregar cliente"; para cuenta corriente el nombre es obligatorio). Efectivo: se escribe lo que entrega el cliente y muestra el vuelto; si no alcanza, no deja cobrar. El stock se descuenta recién al confirmar. La tarjeta aparece en la caja del día (`tarjeta` en `paymentBreakdown`).
+- **Descuento manual:** porcentaje escrito a mano (0–100, decimales), a toda la compra o solo a productos elegidos. El total con descuento es el que se cobra (vuelto, caja, puntos, cuenta corriente). Se guarda en `counterDiscount` de la venta y en cada renglón.
+- **Adherir mayorista (cajas/packs):** en el formulario de producto se marca "es una caja o pack", se elige el producto individual (y variante si tiene) y cuántas unidades trae. Vender una caja descuenta `unidades × cantidad` del producto base; el stock de la caja se recalcula solo (`syncPackStocks`). Las cajas no tienen variantes ni stock propio. Disponible en todos los planes con catálogo.
+- **Pendiente de revisión del dueño:** PR abierto, sin merge (toca plata).
