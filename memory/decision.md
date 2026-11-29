@@ -149,3 +149,8 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Celular:** barra de navegación inferior (`MobileBottomNav`: Boletas, Clientes, **Cobrar** destacado al centro, Catálogo, Más) para llegar a lo principal con el pulgar; en el encabezado se oculta "Cobrar" en celular porque ya está en la barra. "Primeros pasos" arranca plegado en celular. Botones del catálogo en cuadrícula. El aviso (toast) queda centrado arriba de la barra.
 - **General:** foco visible con teclado, sin parpadeo gris al tocar, transiciones suaves en botones. Escritorio sin cambios de estructura.
 - **Criterio de diseño:** mantener la identidad actual (azul marino, tarjetas blancas, tipografía Plus Jakarta Sans); mejorar la navegación antes que rediseñar.
+
+## 2026-11-29 — Secciones que se ensanchaban en celular y pantalla de error
+- **Problema reportado:** al salir de Boletas (Clientes, cobros, etc.) había que achicar la página para verla completa.
+- **Arreglo:** Cartera de Clientes (tarjetas y filtro "De quién es"), WhatsApp Automático (selector de filtros) e Historial Ventas Web (desplegable) se pasaban del ancho; ahora se acomodan. Regla general en `src/index.css`: ningún `select/input` supera el ancho de la pantalla en celular. Test `todas las secciones del menú entran en el ancho de la pantalla` recorre las 13 secciones a 360 px.
+- **Bug real encontrado:** en una cuenta sin administradores cargados, "Avisos a Vendedores" y "Auditoría de Mora" mostraban la pantalla de error ("Algo salió mal"). `activeAdmin` ahora siempre existe (operador por defecto).

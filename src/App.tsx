@@ -3538,7 +3538,18 @@ export default function App() {
   );
 
   const generalAdmin = admins.find((a) => a.isGeneralAdmin || a.role === 'dueño') || admins[0];
-  const activeAdmin = admins.find((a) => a.id === config.activeAdminId) || generalAdmin;
+  // Una cuenta nueva puede no tener administradores cargados: se usa un operador por defecto para que ninguna pantalla se caiga
+  const fallbackAdmin: Administrator = {
+    id: 'admin-por-defecto',
+    name: currentUser?.fullName || config.distributorName || 'Administrador',
+    phone: config.distributorPhone || '',
+    email: config.distributorEmail || '',
+    role: 'dueño',
+    receiveAdminAlerts: true,
+    isGeneralAdmin: true,
+  };
+  const activeAdmin: Administrator =
+    admins.find((a) => a.id === config.activeAdminId) || generalAdmin || fallbackAdmin;
 
   const coldClientsIndumentaria =
     config.businessRubro === 'indumentaria'

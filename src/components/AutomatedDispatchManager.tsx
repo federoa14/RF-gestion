@@ -661,7 +661,7 @@ export const AutomatedDispatchManager: React.FC<AutomatedDispatchManagerProps> =
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold">
+            <div className="flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 p-1 text-xs font-semibold max-w-full overflow-x-auto no-scrollbar">
               <button
                 onClick={() => setFilterRole('all')}
                 className={`px-3 py-1 rounded-lg transition-colors ${filterRole === 'all' ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs' : 'text-slate-500'}`}
