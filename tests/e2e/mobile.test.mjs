@@ -332,3 +332,33 @@ test('movil: todas las secciones del menú entran en el ancho de la pantalla', a
   assert.deepEqual(wide, [], 'secciones más anchas que la pantalla');
   await context.close();
 });
+
+for (const w of [360, 320]) {
+  test('movil packs: ventana de crear pack y venta de pack ' + w, async () => {
+    const seed = fixtures.makeSeed();
+    const nowIso = new Date().toISOString();
+    seed.tables.catalog_products = [
+      { business_id: 'biz1', id: 'p1', data: { id: 'p1', name: 'Gaseosa cola 2,25 L sabor original', description: '', price: 2500, category: 'Bebidas', available: true, stockQuantity: 600, createdAt: nowIso, updatedAt: nowIso } },
+      { business_id: 'biz1', id: 'p2', data: { id: 'p2', name: 'Pack de gaseosa cola 2,25 L x6', description: '', price: 15000, category: 'Bebidas', available: true, packOfProductId: 'p1', packUnits: 6, stockQuantity: 100, createdAt: nowIso, updatedAt: nowIso } },
+    ];
+    const { page, context } = await openPage(app.browser, seed, { width: w, height: 600 });
+    await loginAsOwner(page);
+    await page.waitForSelector('text=Almacén Uno', { timeout: 20000 });
+    await page.keyboard.press('Escape');
+    await page.locator('nav[aria-label="Navegación principal"] button', { hasText: 'Catálogo' }).click();
+    await page.waitForSelector('[role=tablist][aria-label="Secciones del catálogo"]', { timeout: 15000 });
+    await audit(page, w + '-catalogo-con-packs');
+    await page.locator('button', { hasText: /Pack x6/ }).first().click();
+    await page.locator('[aria-label="Pack de este producto"]').waitFor();
+    await auditDialogs(page, w + '-pack-modal');
+    await page.locator('[aria-label="Pack de este producto"] button[aria-label="Cerrar"]').click();
+    await page.locator('button[aria-label="Cobrar / Venta"]:visible').first().click();
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('button[role=radio]', { hasText: 'Venta de pack' }).click();
+    await dlg.locator('input[placeholder^="Buscá el producto"]').fill('Gaseosa');
+    await dlg.locator('button', { hasText: /trae 6 u\./ }).waitFor();
+    await audit(page, w + '-venta-pack');
+    await auditDialogs(page, w + '-venta-pack');
+    await context.close();
+  });
+}

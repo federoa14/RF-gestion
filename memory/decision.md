@@ -157,3 +157,8 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 
 ## 2026-11-29 — Catálogo en celular
 - Tarjeta de producto: el precio ya no se parte en dos líneas (`$` arriba, monto abajo) y los íconos de acción (ocultar, código, editar, borrar) bajan a su propia fila en vez de amontonarse. Se revisaron todas las pestañas y subsecciones del catálogo a 360 px con productos, variantes, cajas y pedidos: ninguna se ensancha más que la pantalla.
+
+## 2026-12-01 — Packs: crear desde el producto y "Venta de pack" en el mostrador
+- **Decisión:** en cada producto del catálogo hay "+ Crear pack": se configura una sola vez cuántas unidades trae (nombre y precio sugeridos, editable) y desde ahí los packs disponibles salen de las unidades que hay (600 gaseosas con pack x6 = 100 packs). Un producto puede tener varios packs. Quitar el pack o borrar el producto base borra también los packs enlazados. Cada pack cuenta como un producto para el tope del Plan 2.
+- **Mostrador:** modo "Venta de pack": se busca el producto, se elige su pack y se agrega. Sueltas y packs del mismo producto comparten el stock dentro del carrito (`getMaxQuantityForLine`).
+- **Tienda online:** el pack muestra "Pack · trae N unidades" y "X packs disponibles". Limitación conocida: en la tienda online el tope al mezclar sueltas y packs en un mismo carrito no se calcula en conjunto (el stock nunca baja de 0 al confirmar).

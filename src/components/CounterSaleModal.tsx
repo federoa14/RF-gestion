@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Camera, CheckCircle2, Minus, Percent, Plus, Search, ShoppingBag, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Boxes, Camera, CheckCircle2, Minus, Percent, Plus, Search, ShoppingBag, Trash2, UserPlus, X } from 'lucide-react';
 import type {
   CatalogPaymentBreakdown,
   CatalogPaymentMethod,
@@ -8,7 +8,7 @@ import type {
   CatalogProduct,
   CatalogProductVariant,
 } from '../types';
-import { getVariantStock, getWholesaleUnitPrice } from '../utils/catalogStock';
+import { getMaxQuantityForLine, getPackUnits, getPacksOfProduct, getWholesaleUnitPrice } from '../utils/catalogStock';
 import { applyCounterDiscount, computeCashChange, parsePercent } from '../utils/counterSale';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 
@@ -30,6 +30,8 @@ interface CartLine {
   quantity: number;
 }
 
+const toPackLines = (cart: CartLine[]) => cart.map((l) => ({ key: l.key, productId: l.product.id, variantId: l.variant?.id, quantity: l.quantity }));
+
 const normCode = (c?: string) => (c || '').trim().toLowerCase().replace(/^0+(?=\d)/, '');
 
 type PayMode = 'efectivo' | 'tarjeta' | 'transferencia' | 'mercadopago' | 'mixto' | 'cuenta';
@@ -45,10 +47,6 @@ const PAY_MODES: Array<{ id: PayMode; label: string }> = [
 
 const money = (v: string) => Math.max(0, Math.round((parseFloat(v.replace(',', '.')) || 0) * 100) / 100);
 
-function stockOf(product: CatalogProduct, variant?: CatalogProductVariant): number | null {
-  if (variant) return getVariantStock(variant);
-  return typeof product.stockQuantity === 'number' ? Math.max(0, Math.floor(product.stockQuantity)) : null;
-}
 
 /**
  * Venta de mostrador: se agregan productos escaneando el código de barras o a mano,
@@ -66,6 +64,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
 }) => {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [search, setSearch] = useState('');
+  const [packMode, setPackMode] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const [scanMessage, setScanMessage] = useState('');
   const [payMode, setPayMode] = useState<PayMode>('efectivo');
@@ -93,6 +92,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
     const q = search.trim().toLowerCase();
     if (!q) return [];
     return available
+      .filter((p) => !packMode || getPackUnits(p) === 0)
       .filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
@@ -100,16 +100,17 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
           (p.variants || []).some((v) => (v.sku || '').toLowerCase().includes(q))
       )
       .slice(0, 8);
-  }, [available, search]);
+  }, [available, search, packMode]);
 
   const addLine = (product: CatalogProduct, variant?: CatalogProductVariant): string => {
     const key = `${product.id}::${variant?.id || 'base'}`;
     const label = `${product.name}${variant ? ` · ${variant.label}` : ''}`;
-    const max = stockOf(product, variant);
     const existing = cart.find((l) => l.key === key);
     const nextQty = (existing?.quantity || 0) + 1;
+    // las unidades sueltas y los packs del mismo producto comparten el stock
+    const max = getMaxQuantityForLine(products, toPackLines(cart), product.id, variant?.id, key);
     if (max !== null && nextQty > max) {
-      return max <= 0 ? `"${label}" no tiene stock.` : `Solo quedan ${max} de "${label}".`;
+      return max <= 0 ? `"${label}" no tiene stock disponible.` : `Solo se pueden agregar ${max} de "${label}" (el stock se comparte con sus packs y unidades).`;
     }
     setCart((prev) =>
       existing
@@ -120,6 +121,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
   };
 
   const handleProductPick = (product: CatalogProduct) => {
+    if (packMode) return; // en venta de pack se elige el pack de la lista
     if (product.variants && product.variants.length > 0) {
       setSearch(product.name); // se elige la variante en la lista
       return;
@@ -148,6 +150,11 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
       setScanMessage(`El código ${rawCode} no está cargado en ningún producto.`);
       return;
     }
+    if (packMode && getPackUnits(foundProduct) === 0) {
+      setSearch(foundProduct.name);
+      setScanMessage(`"${foundProduct.name}": elegí el pack en la lista.`);
+      return;
+    }
     if (!foundVariant && foundProduct.variants && foundProduct.variants.length > 0) {
       setScanMessage(`"${foundProduct.name}" tiene variantes: elegila a mano en la lista.`);
       setSearch(foundProduct.name);
@@ -170,7 +177,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
   const lines = resolved.map((l) => {
     const qtyOfProduct = resolved.filter((x) => x.product.id === l.product.id).reduce((a, x) => a + x.quantity, 0);
     const price = getWholesaleUnitPrice(l.product, l.variant, qtyOfProduct);
-    const max = stockOf(l.product, l.variant);
+    const max = getMaxQuantityForLine(products, toPackLines(cart), l.product.id, l.variant?.id, l.key);
     return {
       ...l,
       unit: price.effectiveUnitPrice,
@@ -217,9 +224,9 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
       prev
         .map((l) => {
           if (l.key !== key) return l;
-          const max = stockOf(l.product, l.variant);
+          const max = getMaxQuantityForLine(products, toPackLines(prev), l.product.id, l.variant?.id, l.key);
           const next = l.quantity + delta;
-          if (max !== null && next > max) return l;
+          if (delta > 0 && max !== null && next > max) return l;
           return { ...l, quantity: next };
         })
         .filter((l) => l.quantity > 0)
@@ -240,6 +247,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
     setCashGiven('');
     setCustomerDni('');
     setPayOpen(false);
+    setPackMode(false);
     setPayMessage('');
     setAddCustomer(false);
     setDiscountPct('');
@@ -386,6 +394,37 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
           </div>
 
           <div className="p-4 space-y-3 overflow-y-auto">
+            <div className="inline-flex rounded-xl overflow-hidden border border-slate-200" role="radiogroup" aria-label="Tipo de venta">
+              {(
+                [
+                  [false, 'Producto suelto'],
+                  [true, 'Venta de pack'],
+                ] as const
+              ).map(([val, label]) => (
+                <button
+                  key={label}
+                  type="button"
+                  role="radio"
+                  aria-checked={packMode === val}
+                  onClick={() => {
+                    setPackMode(val);
+                    setSearch('');
+                    setMessage('');
+                  }}
+                  className={`px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                    packMode === val ? 'bg-[#0B1933] text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
+                  }`}
+                >
+                  {val && <Boxes className="w-3.5 h-3.5" />}
+                  {label}
+                </button>
+              ))}
+            </div>
+            {packMode && (
+              <p className="text-[11px] text-slate-500">
+                Buscá el producto y elegí su pack. Cada pack que vendas descuenta sus unidades del stock del producto.
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
@@ -404,7 +443,7 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="O buscá a mano por nombre o código…"
+                  placeholder={packMode ? 'Buscá el producto del pack…' : 'O buscá a mano por nombre o código…'}
                   autoComplete="off"
                   className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-900"
                 />
@@ -437,7 +476,36 @@ export const CounterSaleModal: React.FC<CounterSaleModalProps> = ({
                         </span>
                         <span className="text-xs font-mono text-slate-600 shrink-0">{fmt(p.price)}</span>
                       </button>
-                      {p.variants && p.variants.length > 0 && (
+                      {packMode &&
+                        (() => {
+                          const packs = getPacksOfProduct(products, p.id);
+                          if (packs.length === 0) {
+                            return <p className="mt-1 text-[11px] text-slate-500">Este producto no tiene packs configurados. Se crean desde el catálogo, en el producto.</p>;
+                          }
+                          return (
+                            <div className="flex flex-wrap gap-1.5 mt-1.5">
+                              {packs.map((pk) => {
+                                const avail = getMaxQuantityForLine(products, toPackLines(cart), pk.id);
+                                return (
+                                  <button
+                                    key={pk.id}
+                                    type="button"
+                                    disabled={avail !== null && avail <= 0}
+                                    onClick={() => {
+                                      setMessage(addLine(pk));
+                                      setSearch('');
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 disabled:opacity-50 disabled:cursor-not-allowed border border-amber-200 text-[11px] font-bold text-amber-950 cursor-pointer"
+                                  >
+                                    {pk.name} · trae {pk.packUnits} u. · {fmt(pk.price)}
+                                    <span className="font-semibold text-amber-800"> · {avail === null ? 'sin límite' : `${avail} disponibles`}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
+                      {!packMode && p.variants && p.variants.length > 0 && (
                         <div className="flex flex-wrap gap-1.5 mt-1.5">
                           {p.variants.map((v) => (
                             <button

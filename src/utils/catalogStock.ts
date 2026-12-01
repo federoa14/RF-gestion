@@ -642,3 +642,77 @@ export function computeReturnedPointsForOrderItems(params: {
   return 0;
 }
 
+
+// ---------------------------------------------------------------------------
+// Packs / cajas y unidades sueltas que comparten el mismo stock
+// ---------------------------------------------------------------------------
+
+export interface PackCartLine {
+  key?: string;
+  productId: string;
+  variantId?: string;
+  quantity: number;
+}
+
+/** De dónde sale el stock de un producto: de sí mismo, o de su producto base si es un pack. */
+export function resolveStockSource(
+  products: CatalogProduct[],
+  productId: string,
+  variantId?: string
+): { base: CatalogProduct; variantId?: string; unitsPer: number } | null {
+  const product = products.find((p) => p.id === productId);
+  if (!product) return null;
+  const units = getPackUnits(product);
+  if (units > 0) {
+    const base = products.find((p) => p.id === product.packOfProductId && p.id !== product.id);
+    if (base) return { base, variantId: product.packOfVariantId, unitsPer: units };
+  }
+  return { base: product, variantId, unitsPer: 1 };
+}
+
+/** Unidades disponibles del producto base (o de una variante); null = stock libre. */
+export function getBaseUnitsAvailable(base: CatalogProduct, variantId?: string): number | null {
+  if (hasProductVariants(base)) {
+    if (variantId) return getVariantStock(base.variants!.find((v) => v.id === variantId));
+    return getProductSummaryStock(base);
+  }
+  return typeof base.stockQuantity === 'number' ? Math.max(0, Math.floor(base.stockQuantity)) : null;
+}
+
+/** Packs enlazados a un producto base (y a una variante, si se indica). */
+export function getPacksOfProduct(products: CatalogProduct[], baseId: string, variantId?: string): CatalogProduct[] {
+  return products.filter(
+    (p) =>
+      getPackUnits(p) > 0 &&
+      p.packOfProductId === baseId &&
+      p.id !== baseId &&
+      (!variantId || !p.packOfVariantId || p.packOfVariantId === variantId)
+  );
+}
+
+/**
+ * Cuántas unidades (o packs) se pueden agregar de un renglón teniendo en cuenta que las sueltas
+ * y los packs del mismo producto base comparten el mismo stock. null = sin límite.
+ */
+export function getMaxQuantityForLine(
+  products: CatalogProduct[],
+  lines: PackCartLine[],
+  productId: string,
+  variantId?: string,
+  excludeKey?: string
+): number | null {
+  const src = resolveStockSource(products, productId, variantId);
+  if (!src) return null;
+  const available = getBaseUnitsAvailable(src.base, src.variantId);
+  if (available === null) return null;
+  let drawn = 0;
+  for (const l of lines) {
+    if (excludeKey !== undefined && l.key === excludeKey) continue;
+    const other = resolveStockSource(products, l.productId, l.variantId);
+    if (!other || other.base.id !== src.base.id) continue;
+    // sin variante en el pack, cualquier variante del mismo base comparte el stock total
+    if ((other.variantId || '') !== (src.variantId || '')) continue;
+    drawn += Math.max(0, Math.floor(l.quantity)) * other.unitsPer;
+  }
+  return Math.max(0, Math.floor((available - drawn) / src.unitsPer));
+}
