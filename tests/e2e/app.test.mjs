@@ -318,6 +318,34 @@ describe('Carga de productos desde Excel', () => {
     await context.close();
   });
 
+  test('productos sin código de barras (guion en la columna Código) se cargan todos, sin pisarse', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rf-sincod-'));
+    const file = join(dir, 'productos.xlsx');
+    await writeExcelFile([
+      ['Producto', 'Categoría', 'Código', 'Proveedor', 'Precio', 'Stock'],
+      ['Pack arroz tucan 10 x 1kg', 'Alimentos por pack', '—', 'Sin proveedor', '$ 13.000,00', 7],
+      ['Miel', 'Alimentos', '—', 'Sin proveedor', '$ 3.300,00', 1],
+      ['Maple de huevos', 'Alimentos', '—', 'Sin proveedor', '$ 5.700,00', 16],
+      ['Aceite cañuelas x 900', 'Alimentos', '7792180001641', 'Sin proveedor', '$ 4.300,00', 4],
+    ]).toFile(file);
+    const { page, fake, context, pageErrors } = await openPage(app.browser, fixtures.makeSeed({ withOrders: false }));
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await openCatalogSection(page, 'Productos');
+    await page.locator('button', { hasText: 'Cargar productos desde Excel' }).click();
+    const dlg = page.locator('div.fixed', { hasText: 'Carga Masiva de Productos desde Excel / CSV' });
+    await dlg.waitFor({ timeout: 10_000 });
+    await dlg.locator('input[type=file]').setInputFiles(file);
+    await page.waitForSelector('text=Importar 4 producto(s)', { timeout: 15_000 });
+    await dlg.locator('button', { hasText: 'Importar 4 producto(s)' }).click();
+    await page.waitForTimeout(2500);
+    const names = (fake.db.catalog_products || []).map((p) => p.data?.name);
+    for (const n of ['Pack arroz tucan 10 x 1kg', 'Miel', 'Maple de huevos', 'Aceite cañuelas x 900']) assert.ok(names.includes(n), `falta ${n}; hay: ${names.join(', ')}`);
+    assert.equal(fake.db.catalog_products.find((p) => p.data?.name === 'Miel').data.sku, undefined, 'sin código queda sin código');
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
   test('un Excel viejo (.xls) avisa cómo guardarlo', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rf-xls-'));
     const file = join(dir, 'viejo.xls');
@@ -491,6 +519,27 @@ describe('Envío a todo el país', () => {
   });
 });
 
+describe('Cuenta sin administradores cargados (cuenta nueva)', () => {
+  test('la campana de Cobranzas del Día, los avisos y la auditoría no se caen', async () => {
+    const { page, context, pageErrors } = await openPage(app.browser, fixtures.makeSeed());
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await page.locator('button', { hasText: 'Cobranzas del Día' }).first().click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('text=Algo salió mal').count(), 0, 'la campana no debe mostrar la pantalla de error');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await waitForPanel(page);
+    for (const name of ['Avisos a Vendedores', 'Auditoría de Mora', 'WhatsApp Automático', 'Boletas impagas']) {
+      await page.locator('button:visible', { hasText: name }).first().click();
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('text=Algo salió mal').count(), 0, name + ' no debe mostrar la pantalla de error');
+    }
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+});
+
 describe('Venta de mostrador y caja del día', () => {
   const seedWithProduct = () => {
     const seed = fixtures.makeSeed({ withOrders: false });
@@ -625,6 +674,65 @@ describe('Venta de mostrador y caja del día', () => {
     // 10 - 6 = 4 unidades de yerba; con 4 unidades quedan 0 cajas de 6
     assert.equal(stockOf('p1'), 4, 'se descontaron las 6 unidades de la caja');
     assert.equal(stockOf('p3'), 0, 'la caja se recalcula con las unidades que quedan');
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
+  test('venta de pack: se busca el producto, se elige su pack y comparte el stock con las sueltas', async () => {
+    const seed = seedWithProduct(); // Yerba 1kg, stock 10
+    const now = new Date().toISOString();
+    seed.tables.catalog_products.push({ business_id: 'biz1', id: 'p3', data: { id: 'p3', name: 'Pack yerba x6', description: '', price: 13000, category: 'Almacén', available: true, packOfProductId: 'p1', packUnits: 6, stockQuantity: 1, createdAt: now, updatedAt: now } });
+    const { page, fake, context, pageErrors } = await openPage(app.browser, seed);
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await page.locator('button', { hasText: 'Cobrar / Venta' }).click();
+    const dlg = page.locator('[aria-label="Venta de mostrador"]');
+    await dlg.locator('button[role=radio]', { hasText: 'Venta de pack' }).click();
+    await dlg.locator('input[placeholder^="Buscá el producto"]').fill('Yerba');
+    // el pack no aparece como producto base: se ve el pack dentro de la yerba
+    await dlg.locator('button', { hasText: /Pack yerba x6 · trae 6 u\./ }).waitFor({ timeout: 5_000 });
+    assert.match(await dlg.innerText(), /1 disponibles/);
+    await dlg.locator('button', { hasText: /Pack yerba x6 · trae 6 u\./ }).click();
+    // con 1 pack en el carrito quedan 4 unidades sueltas, no 10
+    await dlg.locator('button[role=radio]', { hasText: 'Producto suelto' }).click();
+    for (let i = 0; i < 6; i++) {
+      await dlg.locator('input[placeholder^="O buscá a mano"]').fill('Yerba 1kg');
+      await dlg.locator('button', { hasText: /^Yerba 1kg/ }).first().click();
+    }
+    const body = await dlg.innerText();
+    assert.match(body, /Solo se pueden agregar 4 de "Yerba 1kg"/);
+    await dlg.locator('button', { hasText: /^Cobrar$/ }).last().click();
+    await page.locator('[aria-label="Cobrar venta"] button', { hasText: /Confirmar cobro/ }).click();
+    await dlg.waitFor({ state: 'detached', timeout: 5_000 });
+    await page.waitForTimeout(2500);
+    const stockOf = (id) => fake.db.catalog_products.find((p) => p.id === id)?.data?.stockQuantity;
+    assert.equal(stockOf('p1'), 0, '1 pack (6) + 4 sueltas = 10 unidades');
+    assert.equal(stockOf('p3'), 0);
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
+  test('catálogo: se crea un pack desde el producto con un solo paso y queda enlazado', async () => {
+    const { page, fake, context, pageErrors } = await openPage(app.browser, seedWithProduct());
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await openCatalogSection(page, 'Productos');
+    await page.waitForSelector('text=Yerba 1kg', { timeout: 10_000 });
+    await page.locator('button', { hasText: '+ Crear pack' }).first().click();
+    const dlg = page.locator('[aria-label="Pack de este producto"]');
+    await dlg.locator('input[aria-label="Unidades por pack"]').fill('6');
+    await dlg.waitFor();
+    await page.waitForSelector('text=1 pack disponible', { timeout: 5_000 });
+    await dlg.locator('button[type=submit]').click();
+    await dlg.waitFor({ state: 'detached', timeout: 5_000 });
+    await page.waitForTimeout(2500);
+    const pack = fake.db.catalog_products.map((p) => p.data).find((p) => p.packOfProductId === 'p1');
+    assert.ok(pack, 'se guardó el pack');
+    assert.equal(pack.packUnits, 6);
+    assert.equal(pack.name, 'Pack de Yerba 1kg x6');
+    assert.equal(pack.price, 15000);
+    assert.equal(pack.stockQuantity, 1, '10 unidades / 6 = 1 pack');
+    await page.waitForSelector('text=Pack x6 · 1 disp.', { timeout: 5_000 });
     assert.deepEqual(pageErrors, []);
     await context.close();
   });

@@ -100,6 +100,7 @@ import {
   applyOrderStockDeltaToProducts,
   getEligibleLoyaltyTiers,
   getFlashEffectiveDisplayPrice,
+  getPackUnits,
   getProductGalleryImages,
   getProductPointsPerUnit,
   getVariantDisplayPrice,
@@ -3424,6 +3425,8 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
                           >
                             {isSelectedOutOfStock
                               ? 'Sin stock'
+                              : getPackUnits(product) > 0
+                              ? `${stockCount} pack${stockCount === 1 ? '' : 's'} disponible${stockCount === 1 ? '' : 's'}`
                               : `Stock: ${stockCount} u.`}
                           </span>
                         )}
@@ -3431,6 +3434,11 @@ export const PublicCatalogView: React.FC<PublicCatalogViewProps> = ({
                       <h3 className="text-base font-bold text-slate-900 leading-snug">
                         {product.name}
                       </h3>
+                      {getPackUnits(product) > 0 && (
+                        <div className="text-[11px] font-semibold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 inline-flex items-center gap-1">
+                          Pack · trae {product.packUnits} unidades
+                        </div>
+                      )}
                       {isFullWebFeatures && product.wholesaleMinQty && product.wholesalePrice ? (
                         <div className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 rounded-lg px-2 py-1 inline-flex items-center gap-1 font-mono tabular-nums">
                           <span>

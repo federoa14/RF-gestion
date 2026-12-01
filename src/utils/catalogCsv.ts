@@ -84,6 +84,18 @@ function normalizeHeaderKey(raw: string): string {
     .replace(/[^a-z0-9_]/g, '');
 }
 
+/**
+ * Un código de barras / SKU "de relleno" (guion, "S/C", "sin código"…) significa que el producto NO tiene código:
+ * no es un identificador y no puede usarse para reconocer productos repetidos.
+ */
+export function normalizeSku(raw: unknown): string | undefined {
+  const v = String(raw ?? '').replace(/\u00a0/g, ' ').trim();
+  if (!v) return undefined;
+  if (/^[\s\-–—_.·•/\\*#?]+$/.test(v)) return undefined;
+  if (/^(s\s*\/\s*c|sin\s*c[oó]digo|sin\s*sku|sin\s*cod\.?|n\s*\/\s*a|na|null|undefined|ninguno|no\s*tiene|0+)$/i.test(v)) return undefined;
+  return v;
+}
+
 export function parseLocalizedNumber(raw: string): number | null {
   const cleaned = String(raw || '')
     .replace(/[\s$ARSUsd€]/gi, '')
@@ -266,7 +278,7 @@ export function parseCatalogSpreadsheetText(
       price: Math.round(parsedPrice * 100) / 100,
       category: String(record.category || '').trim() || defaultCategory,
       subfilters: Array.from(new Set(subfilters)),
-      sku: String(record.sku || '').trim() || undefined,
+      sku: normalizeSku(record.sku),
       stockQuantity,
       unitLabel: String(record.unitLabel || '').trim() || 'Unidad',
       description: String(record.description || '').trim(),

@@ -3537,7 +3537,7 @@ export default function App() {
     0
   );
 
-  const generalAdmin = admins.find((a) => a.isGeneralAdmin || a.role === 'dueño') || admins[0];
+  const generalAdminOrUndefined = admins.find((a) => a.isGeneralAdmin || a.role === 'dueño') || admins[0];
   // Una cuenta nueva puede no tener administradores cargados: se usa un operador por defecto para que ninguna pantalla se caiga
   const fallbackAdmin: Administrator = {
     id: 'admin-por-defecto',
@@ -3548,8 +3548,12 @@ export default function App() {
     receiveAdminAlerts: true,
     isGeneralAdmin: true,
   };
+  // El administrador general y el activo siempre existen (si no hay ninguno cargado se usa el operador por defecto)
+  const generalAdmin: Administrator = generalAdminOrUndefined || fallbackAdmin;
+  // Para las pantallas que solo leen administradores (avisos, cobranzas, boletas): nunca una lista vacía
+  const adminsSafe: Administrator[] = admins.length > 0 ? admins : [fallbackAdmin];
   const activeAdmin: Administrator =
-    admins.find((a) => a.id === config.activeAdminId) || generalAdmin || fallbackAdmin;
+    admins.find((a) => a.id === config.activeAdminId) || generalAdmin;
 
   const coldClientsIndumentaria =
     config.businessRubro === 'indumentaria'
@@ -5174,7 +5178,7 @@ export default function App() {
                       config={config}
                       clients={clients}
                       salespeople={salespeople}
-                      admins={admins}
+                      admins={adminsSafe}
                       onMarkAsPaid={(boleta) => setSelectedBoletaForPayment(boleta)}
                       onOpenPartialPaymentModal={(boleta) => setSelectedBoletaForPartial(boleta)}
                       onOpenExtendModal={(boleta) => {
@@ -5359,7 +5363,7 @@ export default function App() {
               paidBoletas={paidBoletas}
               clients={clients}
               salespeople={salespeople}
-              admins={admins}
+              admins={adminsSafe}
               config={config}
               currentDateRef={currentDateRef}
               activeUserName={activeAdmin?.name || 'Administración'}
@@ -5386,7 +5390,7 @@ export default function App() {
               config={config}
               clients={clients}
               salespeople={salespeople}
-              admins={admins}
+              admins={adminsSafe}
               onOpenNewBoleta={() => setIsNewBoletaOpen(true)}
               onOpenExtendModal={(boleta) => {
                 setSelectedBoletaForExtend(boleta);
@@ -5461,7 +5465,7 @@ export default function App() {
                 paidBoletas={paidBoletas}
                 clients={clients}
                 salespeople={salespeople}
-                admins={admins}
+                admins={adminsSafe}
                 config={config}
                 logs={autoLogs}
                 onSaveConfig={handleSaveConfig}
@@ -5800,7 +5804,7 @@ export default function App() {
             clients={clients}
             salespeople={salespeople}
             boletas={boletas}
-            admins={admins}
+            admins={adminsSafe}
             config={config}
             preselectedClientId={preselectedClientForNewBoleta}
             onSaveBoleta={handleCreateBoleta}
@@ -5921,7 +5925,7 @@ export default function App() {
         boletas={boletas}
         clients={clients}
         salespeople={salespeople}
-        admins={admins}
+        admins={adminsSafe}
         config={config}
         onRecordReminder={handleRecordReminder}
       />

@@ -1,6 +1,7 @@
 import { isNewOrderSoundEnabled, playNewOrderChime, setNewOrderSoundEnabled } from '../utils/newOrderAlerts';
 import { DesignPageEditor } from './DesignPageEditor';
 import { QrFlyerModal } from './QrFlyerModal';
+import { PackLinkModal, type PackDraft } from './PackLinkModal';
 import { DailyCashReport } from './DailyCashReport';
 import { LoyaltyClubPanel } from './LoyaltyClubPanel';
 import {
@@ -137,6 +138,8 @@ import {
   CatalogPriceRoundingStep,
   computeAggregateStockFromVariants,
   findMatchingVariant,
+  getPackUnits,
+  getPacksOfProduct,
   getDefaultLoyaltyTiers,
   getEligibleLoyaltyTiers,
   getProductGalleryImages,
@@ -155,6 +158,7 @@ import {
 import {
   buildCatalogCsvTemplate,
   exportCatalogProductsToCsv,
+  normalizeSku,
   parseCatalogSpreadsheetText,
   triggerCsvDownload,
 } from '../utils/catalogCsv';
@@ -784,6 +788,51 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
   );
 
   const [isQrFlyerOpen, setIsQrFlyerOpen] = useState(false);
+  // Packs enlazados a un producto: crear / editar / quitar
+  const [packModal, setPackModal] = useState<{ baseId: string; packId?: string } | null>(null);
+  const handleSavePack = (base: CatalogProduct, existing: CatalogProduct | undefined, draft: PackDraft) => {
+    const now = new Date().toISOString();
+    if (existing) {
+      onSaveProducts(
+        products.map((p) =>
+          p.id === existing.id
+            ? { ...p, name: draft.name, price: draft.price, packUnits: draft.units, packOfVariantId: draft.variantId, updatedAt: now }
+            : p
+        )
+      );
+      showToast(`Pack "${draft.name}" actualizado.`);
+    } else {
+      if (isBasicWebPlan && rubroProducts.length >= PLAN_WEB_MAX_PRODUCTS) {
+        requestPlanUpgrade(
+          'limit_products',
+          `Límite de ${PLAN_WEB_MAX_PRODUCTS} prendas / objetos alcanzado`,
+          `Cada pack cuenta como un producto. Ya cargaste ${rubroProducts.length} de ${PLAN_WEB_MAX_PRODUCTS} en Plan 2 · Página Web Básica. Ampliá a Plan 3 · Full para cargar productos ilimitados.`
+        );
+        setPackModal(null);
+        return;
+      }
+      const pack: CatalogProduct = {
+        id: `cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: draft.name,
+        description: `Trae ${draft.units} unidades de ${base.name}.`,
+        price: draft.price,
+        category: base.category,
+        rubro: base.rubro,
+        subfilters: base.subfilters,
+        unitLabel: 'Pack',
+        imageUrl: base.imageUrl,
+        available: base.available,
+        packOfProductId: base.id,
+        packOfVariantId: draft.variantId,
+        packUnits: draft.units,
+        createdAt: now,
+        updatedAt: now,
+      };
+      onSaveProducts([...products, pack]);
+      showToast(`Pack "${draft.name}" creado: trae ${draft.units} unidades de "${base.name}".`);
+    }
+    setPackModal(null);
+  };
   // Cobra el saldo que quedó a cuenta: pasa ese monto al medio elegido y marca el pedido como pagado
   const handleCollectBalance = (order: CatalogPickupOrder, method: 'efectivo' | 'transferencia') => {
     const sp = getOrderPaymentSplit(order);
@@ -1779,9 +1828,15 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
   };
 
   const handleDeleteProduct = (product: CatalogProduct) => {
-    const updated = products.filter((p) => p.id !== product.id);
+    // Si se borra un producto, también se quitan sus packs (quedarían sin unidades de dónde salir)
+    const linkedPacks = getPacksOfProduct(products, product.id);
+    const updated = products.filter((p) => p.id !== product.id && !linkedPacks.some((k) => k.id === p.id));
     onSaveProducts(updated);
-    showToast(`Producto "${product.name}" eliminado del catálogo.`);
+    showToast(
+      linkedPacks.length > 0
+        ? `Producto "${product.name}" eliminado junto con ${linkedPacks.length} pack(s) enlazado(s).`
+        : `Producto "${product.name}" eliminado del catálogo.`
+    );
   };
 
   const handleSaveSettingsSubmit = (e: React.FormEvent) => {
@@ -2783,7 +2838,9 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
 
       const matchIdx = working.findIndex((existing) => {
         if ((existing.rubro || activeCatalogRubro) !== activeCatalogRubro) return false;
-        if (row.sku && existing.sku && existing.sku.trim().toLowerCase() === row.sku.toLowerCase()) {
+        // El código solo sirve para reconocer un producto si es real (un guion o "S/C" no cuenta)
+        const existingSku = normalizeSku(existing.sku);
+        if (row.sku && existingSku && existingSku.toLowerCase() === row.sku.toLowerCase()) {
           return true;
         }
         return existing.name.trim().toLowerCase() === row.name.trim().toLowerCase();
@@ -2801,7 +2858,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
           price: row.price,
           category: row.category || prev.category,
           subfilters: row.subfilters.length > 0 ? row.subfilters : prev.subfilters,
-          sku: row.sku ?? prev.sku,
+          sku: row.sku ?? normalizeSku(prev.sku),
           stockQuantity:
             typeof row.stockQuantity === 'number' ? row.stockQuantity : prev.stockQuantity,
           unitLabel: row.unitLabel || prev.unitLabel,
@@ -4332,6 +4389,37 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
                           </div>
                         )}
 
+                        {getPackUnits(product) > 0 ? (
+                          <div className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                            Pack · trae {product.packUnits} u. de {products.find((b) => b.id === product.packOfProductId)?.name || 'su producto'}
+                          </div>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-1.5" aria-label="Packs de este producto">
+                            {getPacksOfProduct(products, product.id).map((pk) => {
+                              const avail = typeof pk.stockQuantity === 'number' ? pk.stockQuantity : null;
+                              return (
+                                <button
+                                  key={pk.id}
+                                  type="button"
+                                  onClick={() => setPackModal({ baseId: product.id, packId: pk.id })}
+                                  className="tap-compact px-2 py-1.5 sm:py-0.5 rounded-md bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[10px] font-bold text-amber-900 cursor-pointer"
+                                  title="Editar o quitar este pack"
+                                >
+                                  Pack x{pk.packUnits} · {avail === null ? 'sin límite' : `${avail} disp.`}
+                                </button>
+                              );
+                            })}
+                            <button
+                              type="button"
+                              onClick={() => setPackModal({ baseId: product.id })}
+                              className="tap-compact px-2 py-1.5 sm:py-0.5 rounded-md bg-white hover:bg-slate-50 border border-dashed border-slate-300 text-[10px] font-bold text-slate-600 cursor-pointer"
+                              title="Crear un pack (caja, bulto, x6…) que descuente unidades de este producto"
+                            >
+                              + Crear pack
+                            </button>
+                          </div>
+                        )}
+
                         {waitingAlerts > 0 && (
                           <button
                             type="button"
@@ -4534,6 +4622,31 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
           )}
         </div>
       )}
+
+      {packModal &&
+        (() => {
+          const base = products.find((p) => p.id === packModal.baseId);
+          if (!base) return null;
+          const existing = packModal.packId ? products.find((p) => p.id === packModal.packId) : undefined;
+          return (
+            <PackLinkModal
+              base={base}
+              existing={existing}
+              currencySymbol={currency}
+              onClose={() => setPackModal(null)}
+              onSave={(draft) => handleSavePack(base, existing, draft)}
+              onDelete={
+                existing
+                  ? () => {
+                      onSaveProducts(products.filter((p) => p.id !== existing.id));
+                      showToast(`Pack "${existing.name}" quitado.`);
+                      setPackModal(null);
+                    }
+                  : undefined
+              }
+            />
+          );
+        })()}
 
       {/* SUB-TAB 2: PEDIDOS RECIBIDOS (ENVÍOS Y RETIROS) */}
       {subTab === 'pedidos' && (

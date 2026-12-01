@@ -46,3 +46,32 @@ test('si el producto base tiene stock libre, la caja también', () => {
   const [, c] = syncPackStocks([prod({ id: 'h', name: 'Harina' }), caja]);
   assert.equal(c.stockQuantity, undefined);
 });
+
+import { getMaxQuantityForLine, getPacksOfProduct } from '../../src/utils/catalogStock';
+
+test('sueltas y packs del mismo producto comparten el stock del carrito', () => {
+  const gaseosa = prod({ id: 'g', name: 'Gaseosa', stockQuantity: 20 });
+  const pack6 = prod({ id: 'p6', name: 'Pack x6', packOfProductId: 'g', packUnits: 6 });
+  const pack12 = prod({ id: 'p12', name: 'Pack x12', packOfProductId: 'g', packUnits: 12 });
+  const all = syncPackStocks([gaseosa, pack6, pack12]);
+  // sin carrito: 20 sueltas, 3 packs de 6, 1 pack de 12
+  assert.equal(getMaxQuantityForLine(all, [], 'g'), 20);
+  assert.equal(getMaxQuantityForLine(all, [], 'p6'), 3);
+  assert.equal(getMaxQuantityForLine(all, [], 'p12'), 1);
+  // con 1 pack de 6 y 4 sueltas en el carrito: usan 10, quedan 10
+  const cart = [{ key: 'a', productId: 'p6', quantity: 1 }, { key: 'b', productId: 'g', quantity: 4 }];
+  assert.equal(getMaxQuantityForLine(all, cart, 'p12'), 0);
+  assert.equal(getMaxQuantityForLine(all, cart, 'p6', undefined, 'a'), 2); // el propio renglón no se cuenta
+  assert.equal(getMaxQuantityForLine(all, cart, 'g', undefined, 'b'), 14);
+});
+
+test('stock libre del producto base: sin tope; varios packs enlazados', () => {
+  const libre = prod({ id: 'l', name: 'Libre' });
+  const pk = prod({ id: 'pl', name: 'Pack libre', packOfProductId: 'l', packUnits: 6 });
+  assert.equal(getMaxQuantityForLine([libre, pk], [], 'pl'), null);
+  const g = prod({ id: 'g', name: 'G', stockQuantity: 12 });
+  const a = prod({ id: 'a', name: 'A', packOfProductId: 'g', packUnits: 6 });
+  const b = prod({ id: 'b', name: 'B', packOfProductId: 'g', packUnits: 12 });
+  assert.deepEqual(getPacksOfProduct([g, a, b], 'g').map((p) => p.id), ['a', 'b']);
+  assert.equal(getPacksOfProduct([g, a, b], 'a').length, 0);
+});
