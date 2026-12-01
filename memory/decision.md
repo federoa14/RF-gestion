@@ -167,3 +167,6 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Problema:** en el Excel de Urriste los productos sin código traen un guion largo ("—") en la columna Código. La importación lo tomaba como un código real y reconocía a los 91 como "el mismo producto": se pisaban entre sí y quedaba uno solo.
 - **Decisión:** tener o no tener código de barras **no es excluyente**. Un guion, "S/C", "sin código", "N/A" o "0" cuenta como sin código (`normalizeSku` en `src/utils/catalogCsv.ts`), y solo un código real sirve para reconocer productos repetidos; sin código se compara por nombre. Stock negativo se carga como 0.
 - **Datos:** se cargaron a mano en el catálogo de Urriste (Supabase) los 90 productos que faltaban y se limpió el "—" del que había quedado; el catálogo y la tienda online quedaron en 467 productos.
+
+## 2026-12-01 — Cuentas sin administradores: la campana de avisos se caía
+- La campana "Cobranzas del Día" (centro de alertas), "Boletas impagas" y las tarjetas de boleta leían el nombre del administrador de una lista vacía y mostraban "Algo salió mal" en cuentas nuevas. Ahora `App.tsx` les pasa siempre al menos un operador por defecto (`adminsSafe`); la pantalla de Ajustes sigue viendo la lista real. Test: `Cuenta sin administradores cargados`.

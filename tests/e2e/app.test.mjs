@@ -519,6 +519,27 @@ describe('Envío a todo el país', () => {
   });
 });
 
+describe('Cuenta sin administradores cargados (cuenta nueva)', () => {
+  test('la campana de Cobranzas del Día, los avisos y la auditoría no se caen', async () => {
+    const { page, context, pageErrors } = await openPage(app.browser, fixtures.makeSeed());
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await page.locator('button', { hasText: 'Cobranzas del Día' }).first().click();
+    await page.waitForTimeout(800);
+    assert.equal(await page.locator('text=Algo salió mal').count(), 0, 'la campana no debe mostrar la pantalla de error');
+    await page.keyboard.press('Escape');
+    await page.reload();
+    await waitForPanel(page);
+    for (const name of ['Avisos a Vendedores', 'Auditoría de Mora', 'WhatsApp Automático', 'Boletas impagas']) {
+      await page.locator('button:visible', { hasText: name }).first().click();
+      await page.waitForTimeout(700);
+      assert.equal(await page.locator('text=Algo salió mal').count(), 0, name + ' no debe mostrar la pantalla de error');
+    }
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+});
+
 describe('Venta de mostrador y caja del día', () => {
   const seedWithProduct = () => {
     const seed = fixtures.makeSeed({ withOrders: false });
