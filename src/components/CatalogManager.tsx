@@ -158,6 +158,7 @@ import {
 import {
   buildCatalogCsvTemplate,
   exportCatalogProductsToCsv,
+  normalizeSku,
   parseCatalogSpreadsheetText,
   triggerCsvDownload,
 } from '../utils/catalogCsv';
@@ -2837,7 +2838,9 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
 
       const matchIdx = working.findIndex((existing) => {
         if ((existing.rubro || activeCatalogRubro) !== activeCatalogRubro) return false;
-        if (row.sku && existing.sku && existing.sku.trim().toLowerCase() === row.sku.toLowerCase()) {
+        // El código solo sirve para reconocer un producto si es real (un guion o "S/C" no cuenta)
+        const existingSku = normalizeSku(existing.sku);
+        if (row.sku && existingSku && existingSku.toLowerCase() === row.sku.toLowerCase()) {
           return true;
         }
         return existing.name.trim().toLowerCase() === row.name.trim().toLowerCase();
@@ -2855,7 +2858,7 @@ export const CatalogManager: React.FC<CatalogManagerProps> = ({
           price: row.price,
           category: row.category || prev.category,
           subfilters: row.subfilters.length > 0 ? row.subfilters : prev.subfilters,
-          sku: row.sku ?? prev.sku,
+          sku: row.sku ?? normalizeSku(prev.sku),
           stockQuantity:
             typeof row.stockQuantity === 'number' ? row.stockQuantity : prev.stockQuantity,
           unitLabel: row.unitLabel || prev.unitLabel,

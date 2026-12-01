@@ -162,3 +162,8 @@ Formato: `## AAAA-MM-DD — Título` · **Decisión** · **Motivo** · **Alterna
 - **Decisión:** en cada producto del catálogo hay "+ Crear pack": se configura una sola vez cuántas unidades trae (nombre y precio sugeridos, editable) y desde ahí los packs disponibles salen de las unidades que hay (600 gaseosas con pack x6 = 100 packs). Un producto puede tener varios packs. Quitar el pack o borrar el producto base borra también los packs enlazados. Cada pack cuenta como un producto para el tope del Plan 2.
 - **Mostrador:** modo "Venta de pack": se busca el producto, se elige su pack y se agrega. Sueltas y packs del mismo producto comparten el stock dentro del carrito (`getMaxQuantityForLine`).
 - **Tienda online:** el pack muestra "Pack · trae N unidades" y "X packs disponibles". Limitación conocida: en la tienda online el tope al mezclar sueltas y packs en un mismo carrito no se calcula en conjunto (el stock nunca baja de 0 al confirmar).
+
+## 2026-12-01 — Productos sin código de barras en la importación
+- **Problema:** en el Excel de Urriste los productos sin código traen un guion largo ("—") en la columna Código. La importación lo tomaba como un código real y reconocía a los 91 como "el mismo producto": se pisaban entre sí y quedaba uno solo.
+- **Decisión:** tener o no tener código de barras **no es excluyente**. Un guion, "S/C", "sin código", "N/A" o "0" cuenta como sin código (`normalizeSku` en `src/utils/catalogCsv.ts`), y solo un código real sirve para reconocer productos repetidos; sin código se compara por nombre. Stock negativo se carga como 0.
+- **Datos:** se cargaron a mano en el catálogo de Urriste (Supabase) los 90 productos que faltaban y se limpió el "—" del que había quedado; el catálogo y la tienda online quedaron en 467 productos.

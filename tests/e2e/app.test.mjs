@@ -318,6 +318,34 @@ describe('Carga de productos desde Excel', () => {
     await context.close();
   });
 
+  test('productos sin código de barras (guion en la columna Código) se cargan todos, sin pisarse', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'rf-sincod-'));
+    const file = join(dir, 'productos.xlsx');
+    await writeExcelFile([
+      ['Producto', 'Categoría', 'Código', 'Proveedor', 'Precio', 'Stock'],
+      ['Pack arroz tucan 10 x 1kg', 'Alimentos por pack', '—', 'Sin proveedor', '$ 13.000,00', 7],
+      ['Miel', 'Alimentos', '—', 'Sin proveedor', '$ 3.300,00', 1],
+      ['Maple de huevos', 'Alimentos', '—', 'Sin proveedor', '$ 5.700,00', 16],
+      ['Aceite cañuelas x 900', 'Alimentos', '7792180001641', 'Sin proveedor', '$ 4.300,00', 4],
+    ]).toFile(file);
+    const { page, fake, context, pageErrors } = await openPage(app.browser, fixtures.makeSeed({ withOrders: false }));
+    await loginAsOwner(page);
+    await waitForPanel(page);
+    await openCatalogSection(page, 'Productos');
+    await page.locator('button', { hasText: 'Cargar productos desde Excel' }).click();
+    const dlg = page.locator('div.fixed', { hasText: 'Carga Masiva de Productos desde Excel / CSV' });
+    await dlg.waitFor({ timeout: 10_000 });
+    await dlg.locator('input[type=file]').setInputFiles(file);
+    await page.waitForSelector('text=Importar 4 producto(s)', { timeout: 15_000 });
+    await dlg.locator('button', { hasText: 'Importar 4 producto(s)' }).click();
+    await page.waitForTimeout(2500);
+    const names = (fake.db.catalog_products || []).map((p) => p.data?.name);
+    for (const n of ['Pack arroz tucan 10 x 1kg', 'Miel', 'Maple de huevos', 'Aceite cañuelas x 900']) assert.ok(names.includes(n), `falta ${n}; hay: ${names.join(', ')}`);
+    assert.equal(fake.db.catalog_products.find((p) => p.data?.name === 'Miel').data.sku, undefined, 'sin código queda sin código');
+    assert.deepEqual(pageErrors, []);
+    await context.close();
+  });
+
   test('un Excel viejo (.xls) avisa cómo guardarlo', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'rf-xls-'));
     const file = join(dir, 'viejo.xls');
